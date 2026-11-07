@@ -63,12 +63,45 @@ python monitor_stocks.py --ticker IVVPESO.MX OXY RENDER-USD SOL-USD BBAI ETH-USD
 
 ## Comandos útiles
 
+### Ver el dashboard desde otros dispositivos de la red
+
+Genera el dashboard y deja un servidor HTTP activo:
+
+```bash
+python monitor_stocks.py --tickers OXY BBAI --days 7 --past-days 7 --view dashboard --serve --port 8000
+```
+
+Si el dashboard ya existe, puedes servirlo sin descargar datos ni cargar modelos:
+
+```bash
+python dashboard_server.py --port 8000
+```
+
+En esta computadora abre `http://localhost:8000/`. Desde otro dispositivo de la misma red abre `http://IP_DE_ESTA_COMPUTADORA:8000/` (por ejemplo, `http://192.168.1.20:8000/`). En Linux puedes consultar la IP con `hostname -I`. Si el firewall bloquea la conexión, permite el puerto elegido en la red local.
+
+El servidor escucha en todas las interfaces (`--host 0.0.0.0`) y solo publica el HTML del dashboard. Para limitarlo a esta computadora usa `--host 127.0.0.1`. Detén el servidor con Ctrl+C. Los datos son los de la última generación; después de regenerar el archivo, recarga la página para ver los cambios.
+
 Ver ayuda de cada script:
 
 ```bash
 python get_stock_history.py --help
 python monitor_stocks.py --help
 ```
+
+### Actualización diaria en esta computadora Linux
+
+El temporizador de usuario `stock-dashboard-update.timer` genera el dashboard a las **08:00 America/Mexico_City**, con los 13 activos configurados en `update_dashboard.py`, `--days 7` y `--past-days 7`. Los archivos de configuración están en `systemd/` y se instalan en `~/.config/systemd/user/`. El script usa Plotly instalado en `.dashboard-deps/` y el ajuste de compatibilidad HTTP `chrome131`.
+
+`stock-dashboard-server.service` mantiene el servidor en el puerto 8000. La página comprueba cada minuto si cambió el dashboard y se recarga automáticamente. La publicación del HTML es atómica; si ningún activo se procesa, se conserva la versión anterior. Si algunos fallan, el dashboard indica cuáles.
+
+```bash
+systemctl --user list-timers stock-dashboard-update.timer
+journalctl --user -u stock-dashboard-update.service
+systemctl --user start stock-dashboard-update.service  # actualizar manualmente
+systemctl --user disable --now stock-dashboard-update.timer  # desactivar horario
+```
+
+La computadora debe estar encendida y conectada a internet. El temporizador recupera una ejecución pendiente al volver a activarse si estuvo apagada. Se habilitó `linger` para que los servicios de usuario funcionen sin sesión abierta.
 
 ## Estructura esperada
 

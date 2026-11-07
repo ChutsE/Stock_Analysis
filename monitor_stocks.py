@@ -386,7 +386,7 @@ def create_dashboard(tickers, model_paths, days, lookback, past_days, output_pat
                 shared_xaxes=True,
                 vertical_spacing=0.08,
                 row_heights=[0.7, 0.3],
-                subplot_titles=("Precio y tendencia", "RSI (14)")
+                subplot_titles=("", "RSI (14)")
             )
             figure.add_trace(go.Scatter(
                 x=recent_data['Date'],
@@ -536,7 +536,11 @@ th {{ color: #526174; font-size: 12px; text-transform: uppercase; }}
 {f'<div class="notice"><strong>No se pudieron procesar:</strong><ul>{error_block}</ul></div>' if failed else ''}
 <section class="grid">{''.join(cards)}</section>
 </main></body></html>"""
-    output_path.write_text(html, encoding='utf-8')
+    if not cards:
+        raise RuntimeError("No assets could be processed; keeping the previous dashboard")
+    temporary_path = output_path.with_suffix(".html.tmp")
+    temporary_path.write_text(html, encoding='utf-8')
+    temporary_path.replace(output_path)
     print(f"Dashboard saved to: {output_path.resolve()}")
 
 
@@ -583,7 +587,15 @@ def main():
         help="Output path for the HTML dashboard",
     )
     
+    parser.add_argument("--serve", action="store_true", help="Serve the dashboard over HTTP after generating it")
+    parser.add_argument("--host", default="0.0.0.0", help="HTTP bind address (default: all network interfaces)")
+    parser.add_argument("--port", type=int, default=8000, help="Dashboard HTTP port (default: 8000)")
     args = parser.parse_args()
+
+    if args.serve and args.view != "dashboard":
+        parser.error("--serve requires --view dashboard")
+    if not 1 <= args.port <= 65535:
+        parser.error("--port must be between 1 and 65535")
 
     if args.days < 1:
         parser.error("--days must be at least 1")
@@ -634,6 +646,12 @@ def main():
             args.past_days,
             args.dashboard_output,
         )
+        if args.serve:
+            from dashboard_server import serve_dashboard
+            try:
+                serve_dashboard(args.dashboard_output, args.host, args.port)
+            except OSError as error:
+                parser.exit(1, f"Dashboard server error: {error}\n")
         return
 
     # Create a process for each ticker

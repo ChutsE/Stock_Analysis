@@ -1,0 +1,8 @@
+[Unit]
+Description=Regenerate stock dashboard
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/chuts/Stock_Analysis
+ExecStart=/usr/bin/python -u /home/chuts/Stock_Analysis/update_dashboard.py
+TimeoutStartSec=30min

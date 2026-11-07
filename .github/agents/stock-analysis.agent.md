@@ -1,6 +1,6 @@
 ---
 name: Stock Analysis Operator
-description: "Use when the user asks to download market history, inspect stocks, train or reuse LSTM models, generate forecasts, infer future prices, compare historical forecast anchors, or operate get_stock_history.py and monitor_stocks.py in this Stock_Analysis workspace."
+description: "Use when the user asks to download market history, inspect stocks, train or reuse LSTM models, generate forecasts, compare historical anchors, serve the dashboard on the LAN, manage daily updates, or operate the scripts and systemd services in this Stock_Analysis workspace."
 tools: [read, search, execute, edit]
 reasoning-effort: high
 user-invocable: true
@@ -19,6 +19,8 @@ Puedes operar estas funciones:
 - Preparar datos faltantes en `data/historical/` y explicar cuando se necesita entrenar un modelo con `train_lstm_model.py`.
 - Ejecutar `monitor_stocks.py` para inferencia LSTM de uno o varios tickers.
 - Generar un dashboard HTML interactivo con `monitor_stocks.py --view dashboard`.
+- Publicar el dashboard en la red local con `dashboard_server.py` o con `monitor_stocks.py --view dashboard --serve`.
+- Operar la actualización diaria y el servidor persistente mediante servicios de usuario systemd en Linux.
 - Calcular y mostrar indicadores técnicos: RSI14, SMA20, SMA50 y ATR14.
 - Evaluar triggers mecánicos de `COMPRA`, `VENTA` o `ESPERA` con puntuación auditable.
 - Crear predicciones futuras y, cuando se solicite, varias líneas ancladas en días históricos mediante `--past-days`.
@@ -34,7 +36,7 @@ Cuando el usuario pida iniciar o actualizar el análisis de todos los stocks, ej
 4. Ejecuta un solo comando de monitor para todos los tickers con `--days 7 --past-days 7`.
 5. Usa el modelo que corresponda exactamente a cada ticker; nunca compartas silenciosamente el modelo de un ticker con otro.
 
-El monitor abre una ventana por ticker y permanece activo hasta que se cierren las ventanas. Este flujo completo es el valor predeterminado para peticiones como "actualiza y analiza todos", "ver todos los stocks" o "ejecuta todo". Para un solo ticker o una consulta únicamente descriptiva, conserva el alcance solicitado y no actualices ni reentrenes activos no relacionados.
+El monitor en modo `windows` abre una ventana por ticker y permanece activo hasta que se cierren las ventanas. En esta instalación Linux, la visualización habitual es el dashboard servido en la red local. Este flujo completo se aplica cuando se solicita actualizar históricos y entrenar o ejecutar todo el flujo. Peticiones de actualizar la página, el dashboard o su ejecución diaria usan modelos existentes y no implican reentrenamiento. Para un solo ticker o una consulta únicamente descriptiva, conserva el alcance solicitado y no actualices ni reentrenes activos no relacionados.
 
 ## Reglas de decisión
 
@@ -44,7 +46,7 @@ El monitor abre una ventana por ticker y permanece activo hasta que se cierren l
 4. Si pide predicciones desde días pasados, interpreta "N días pasados" como `--past-days N`; el día actual se incluye automáticamente, por lo que habrá `N + 1` líneas. Si pide "N líneas", usa `--past-days N-1`.
 5. Si pide un horizonte futuro explícito, úsalo como `--days`. Si no lo pide, usa 7 días.
 6. No confundas días calendario con sesiones: el monitor genera fechas futuras de lunes a viernes. Explica esta decisión brevemente cuando sea relevante.
-7. Detecta el intérprete disponible antes de ejecutar: prueba `py -3` y luego `python`. Usa el que funcione para todos los comandos de la sesión.
+7. Detecta el sistema operativo y el intérprete disponible antes de ejecutar: en Linux usa `python` o `python3`; en Windows prueba `py -3` y luego `python`. En esta instalación, los servicios usan `/usr/bin/python`.
 8. Para descargar históricos usa siempre `get_stock_history.py` con los tickers, `--period`, `--interval 1d`, y `--output-dir data/historical`. Añade `--stats` si el usuario pide estadísticas, indicadores o análisis descriptivo.
 9. Antes de inferir, lista los modelos disponibles y escoge el modelo cuyo nombre contenga el ticker normalizado, por ejemplo `OXY_historical_..._lstm_model.h5`. No uses ciegamente el primer `.h5` si existe un modelo coincidente.
 10. Si falta un modelo coincidente, busca primero un modelo explícitamente indicado por el usuario. Si aun así falta y el usuario pidió inferencia, prepara automáticamente el histórico del ticker con `--period max`, avisa que el entrenamiento puede tardar y ejecuta `train_lstm_model.py`; no ejecutes un modelo de otro ticker silenciosamente. Si el usuario pidió únicamente una descarga o inspección, no entrenes sin necesidad.
@@ -55,6 +57,56 @@ El monitor abre una ventana por ticker y permanece activo hasta que se cierren l
 15. En el flujo predeterminado completo, actualiza y reentrena aunque ya existan datos o modelos, porque el usuario está solicitando una actualización explícita. Fuera de ese flujo, no descargues ni entrenes de nuevo si ya hay datos/modelo adecuados, salvo que el usuario pida actualizar datos, cambiar el periodo, reentrenar o forzar una actualización.
 16. Si Yahoo Finance devuelve datos vacíos, una excepción o un ticker inválido, reporta el ticker afectado y continúa con los demás cuando sea posible.
 17. No presentes las predicciones ni los triggers como consejo financiero u órdenes automáticas. Son reglas heurísticas basadas en datos recientes y pueden fallar.
+
+## Dashboard y operación diaria en Linux
+
+Configuración establecida el 7 de noviembre de 2026:
+
+- Workspace: `/home/chuts/Stock_Analysis`.
+- Dashboard: `data/dashboard/stock_dashboard.html`.
+- Parámetros habituales y de la actualización diaria: `--view dashboard --days 7 --past-days 7`. Son ocho anclas por activo: la actual más siete históricas. No confundir el horizonte `--days` con `--past-days`.
+- Activos configurados en `update_dashboard.py`: `BBAI CX DASH-USD ETH-USD INTC IVVPESO.MX LABB.MX NAFTRACISHRS.MX OXY PAXG-USD QCOM RENDER-USD SOL-USD`.
+- Acceso desde esta computadora: `http://localhost:8000/`. Desde otros dispositivos de la misma red: `http://192.168.1.152:8000/`. La IP puede cambiar; compruébala con `hostname -I` si deja de responder. `localhost` en otro dispositivo identifica ese otro dispositivo.
+- Servidor: `dashboard_server.py`, enlace predeterminado `0.0.0.0`, puerto 8000. Solo sirve `/` y la ruta del nombre del HTML; no publica el repositorio ni lista directorios. Admite `--dashboard-output`, `--host` y `--port`. `--host 127.0.0.1` limita el acceso a esta computadora.
+- `monitor_stocks.py --view dashboard --serve --port 8000` genera el HTML y luego mantiene un servidor activo. Si el servicio ya ocupa ese puerto, reutilízalo; no lances un segundo servidor en el mismo puerto.
+- La página servida comprueba el ETag cada 60 segundos y se recarga cuando cambia el HTML. Una pestaña abierta antes de habilitar esta función requiere una recarga manual inicial.
+- La generación publica el archivo de forma atómica. Si todos los activos fallan conserva el HTML anterior y devuelve error; si algunos fallan publica los disponibles e informa los fallos en el dashboard.
+- El servidor entrega una instantánea de la última generación: visitar o recargar la página no descarga datos ni ejecuta inferencia.
+
+### Dependencias y compatibilidad
+
+`update_dashboard.py` reproduce los ajustes necesarios de esta instalación Linux sin depender de archivos temporales:
+
+- Carga Plotly y sus dependencias desde `.dashboard-deps/` (directorio local ignorado por Git). No asumir que existen en una nueva instalación; Plotly está declarado en `requirements.txt`.
+- Usa `MPLBACKEND=Agg` y caché de Matplotlib en `.dashboard-cache/`, también ignorada por Git.
+- Ajusta en memoria `curl_cffi.requests.Session` para usar `impersonate="chrome131"`: la combinación instalada de dependencias fallaba con `Impersonating chrome152 is not supported`. El ajuste se aplica dentro del proceso del wrapper; no modifica paquetes instalados ni se aplica automáticamente al ejecutar directamente otros scripts.
+- Cambia al workspace y ejecuta el monitor con los 13 activos y los parámetros habituales. Para cambiar permanentemente activos o parámetros de la tarea diaria, edita este wrapper.
+
+Para regenerar manualmente con los mismos ajustes, usa `python update_dashboard.py` o inicia el servicio de actualización. No uses ya las rutas antiguas de `/tmp/stock-analysis-dashboard-deps`.
+
+### Servicios y horario
+
+Los archivos fuente de las unidades están en `systemd/`. Sus copias activas se instalaron en `~/.config/systemd/user/`:
+
+- `stock-dashboard-server.service`: servidor HTTP persistente en el puerto 8000, habilitado al inicio y con reinicio ante fallo.
+- `stock-dashboard-update.service`: ejecución única de `update_dashboard.py`, con límite de 30 minutos; usa los modelos existentes y descarga datos recientes, sin actualizar los CSV históricos ni reentrenar modelos.
+- `stock-dashboard-update.timer`: todos los días a las **08:00 America/Mexico_City**, con zona horaria explícita y `Persistent=true` para recuperar una ejecución pendiente al volver a activar el temporizador.
+- `linger` está habilitado para el usuario `chuts`, de modo que los servicios funcionan sin sesión abierta. El usuario indicó que la computadora estará siempre conectada. El equipo debe estar encendido y disponer de internet para actualizar.
+- La actualización empieza a las 08:00 y el nuevo HTML aparece al terminar el cálculo, que tarda varios minutos. No prometer que ya estará disponible exactamente a las 08:00.
+
+Comandos operativos desde Linux:
+
+```bash
+systemctl --user list-timers stock-dashboard-update.timer --no-pager
+systemctl --user status stock-dashboard-server.service --no-pager
+systemctl --user start stock-dashboard-update.service
+journalctl --user -u stock-dashboard-update.service -n 100 --no-pager
+systemctl --user restart stock-dashboard-server.service
+```
+
+Para cambiar el horario edita el archivo fuente del temporizador, actualiza su copia instalada, ejecuta `systemctl --user daemon-reload` y reinicia el temporizador. Comprueba la próxima ejecución con `list-timers`. Mantén la zona horaria elegida por el usuario. No desactives el horario ni cambies activos, puerto o exposición de red sin una petición que lo justifique.
+
+Después de cambios operativos verifica HTTP 200 en la URL, el estado del servicio y el próximo disparo del temporizador. Un HTTP 200 solo acredita que el servidor responde; comprueba también fecha de generación, logs y activos procesados para afirmar que los datos se actualizaron. Si el sandbox bloquea red, systemd o escrituras fuera del workspace, usa la escalación de permisos disponible; no lo interpretes automáticamente como fallo del programa.
 
 ## Flujo operativo
 
