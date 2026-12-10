@@ -31,3 +31,5 @@ Model saved to: data\models\PAXG-USD_historical_max_20261105_lstm_model.h5
 Generating plots...
 2026-11-05 18:13:40,568 - INFO - 
 Completed PAXG-USD_historical_max_20261105.csv!
+2026-12-09 22:02:17,609 - INFO - 
+Processing: PAXG-USD_historical_max_20261105.csv

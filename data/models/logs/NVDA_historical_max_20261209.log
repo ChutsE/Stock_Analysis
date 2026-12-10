@@ -1,0 +1,33 @@
+2026-12-09 21:58:26,662 - INFO - 
+Processing: NVDA_historical_max_20261209.csv
+2026-12-09 21:58:26,847 - INFO - Total records: 7014
+2026-12-09 21:58:26,847 - INFO - Date range: 1999-01-22 00:00:00-05:00 to 2026-12-09 00:00:00-05:00
+2026-12-09 21:58:26,847 - INFO - Close price range: $0.03 - $238.86
+2026-12-09 21:58:26,869 - INFO - 
+Train set: 6313 records (1999-01-22 00:00:00-05:00 to 2024-02-23 00:00:00-05:00)
+2026-12-09 21:58:26,869 - INFO - Validation set: 701 records (2024-02-26 00:00:00-05:00 to 2026-12-09 00:00:00-05:00)
+2026-12-09 21:58:26,869 - INFO - 
+Sequence shapes:
+2026-12-09 21:58:26,869 - INFO -   X_train: (6253, 60, 1), y_train: (6253, 1)
+2026-12-09 21:58:26,869 - INFO -   X_val: (641, 60, 1), y_val: (641, 1)
+2026-12-09 21:58:26,869 - INFO - 
+Building LSTM model...
+2026-12-09 21:58:27,107 - INFO - None
+2026-12-09 21:58:27,107 - INFO - 
+Training model (50 epochs)...
+2026-12-09 22:02:15,252 - INFO - 
+Making predictions...
+2026-12-09 22:02:17,098 - INFO - 
+======================================================================
+2026-12-09 22:02:17,100 - INFO - TRAINING RESULTS - NVDA_historical_max_20261209.csv
+2026-12-09 22:02:17,100 - INFO - ======================================================================
+2026-12-09 22:02:17,100 - INFO - Training RMSE: $0.59
+2026-12-09 22:02:17,100 - INFO - Training MAE: $0.42
+2026-12-09 22:02:17,100 - INFO - Validation RMSE: $6.86
+2026-12-09 22:02:17,100 - INFO - Validation MAE: $5.34
+2026-12-09 22:02:17,151 - INFO - 
+Model saved to: data\models\NVDA_historical_max_20261209_lstm_model.h5
+2026-12-09 22:02:17,151 - INFO - 
+Generating plots...
+2026-12-09 22:02:17,609 - INFO - 
+Completed NVDA_historical_max_20261209.csv!

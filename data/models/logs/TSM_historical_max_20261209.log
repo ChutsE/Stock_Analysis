@@ -1,0 +1,33 @@
+2026-12-09 22:02:17,619 - INFO - 
+Processing: TSM_historical_max_20261209.csv
+2026-12-09 22:02:17,729 - INFO - Total records: 7337
+2026-12-09 22:02:17,729 - INFO - Date range: 1997-10-09 00:00:00-04:00 to 2026-12-09 00:00:00-05:00
+2026-12-09 22:02:17,729 - INFO - Close price range: $1.52 - $485.80
+2026-12-09 22:02:17,735 - INFO - 
+Train set: 6604 records (1997-10-09 00:00:00-04:00 to 2024-01-08 00:00:00-05:00)
+2026-12-09 22:02:17,735 - INFO - Validation set: 733 records (2024-01-09 00:00:00-05:00 to 2026-12-09 00:00:00-05:00)
+2026-12-09 22:02:17,741 - INFO - 
+Sequence shapes:
+2026-12-09 22:02:17,741 - INFO -   X_train: (6544, 60, 1), y_train: (6544, 1)
+2026-12-09 22:02:17,741 - INFO -   X_val: (673, 60, 1), y_val: (673, 1)
+2026-12-09 22:02:17,741 - INFO - 
+Building LSTM model...
+2026-12-09 22:02:17,779 - INFO - None
+2026-12-09 22:02:17,779 - INFO - 
+Training model (50 epochs)...
+2026-12-09 22:06:03,535 - INFO - 
+Making predictions...
+2026-12-09 22:06:05,943 - INFO - 
+======================================================================
+2026-12-09 22:06:05,943 - INFO - TRAINING RESULTS - TSM_historical_max_20261209.csv
+2026-12-09 22:06:05,943 - INFO - ======================================================================
+2026-12-09 22:06:05,943 - INFO - Training RMSE: $1.47
+2026-12-09 22:06:05,943 - INFO - Training MAE: $1.13
+2026-12-09 22:06:05,943 - INFO - Validation RMSE: $29.31
+2026-12-09 22:06:05,943 - INFO - Validation MAE: $22.65
+2026-12-09 22:06:05,975 - INFO - 
+Model saved to: data\models\TSM_historical_max_20261209_lstm_model.h5
+2026-12-09 22:06:05,975 - INFO - 
+Generating plots...
+2026-12-09 22:06:06,418 - INFO - 
+Completed TSM_historical_max_20261209.csv!

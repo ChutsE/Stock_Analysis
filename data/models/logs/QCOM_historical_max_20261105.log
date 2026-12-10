@@ -31,3 +31,5 @@ Model saved to: data\models\QCOM_historical_max_20261105_lstm_model.h5
 Generating plots...
 2026-11-05 18:21:45,899 - INFO - 
 Completed QCOM_historical_max_20261105.csv!
+2026-12-09 22:02:17,619 - INFO - 
+Processing: QCOM_historical_max_20261105.csv
