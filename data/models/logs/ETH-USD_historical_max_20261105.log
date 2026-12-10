@@ -31,3 +31,5 @@ Model saved to: data\models\ETH-USD_historical_max_20261105_lstm_model.h5
 Generating plots...
 2026-11-05 17:36:08,573 - INFO - 
 Completed ETH-USD_historical_max_20261105.csv!
+2026-12-09 21:58:26,662 - INFO - 
+Processing: ETH-USD_historical_max_20261105.csv

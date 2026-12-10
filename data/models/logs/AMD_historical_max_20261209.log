@@ -1,0 +1,33 @@
+2026-12-09 21:51:47,501 - INFO - 
+Processing: AMD_historical_max_20261209.csv
+2026-12-09 21:51:47,665 - INFO - Total records: 11779
+2026-12-09 21:51:47,667 - INFO - Date range: 1980-03-17 00:00:00-05:00 to 2026-12-09 00:00:00-05:00
+2026-12-09 21:51:47,667 - INFO - Close price range: $1.62 - $649.42
+2026-12-09 21:51:47,669 - INFO - 
+Train set: 10602 records (1980-03-17 00:00:00-05:00 to 2022-03-31 00:00:00-04:00)
+2026-12-09 21:51:47,669 - INFO - Validation set: 1177 records (2022-04-01 00:00:00-04:00 to 2026-12-09 00:00:00-05:00)
+2026-12-09 21:51:47,674 - INFO - 
+Sequence shapes:
+2026-12-09 21:51:47,674 - INFO -   X_train: (10542, 60, 1), y_train: (10542, 1)
+2026-12-09 21:51:47,674 - INFO -   X_val: (1117, 60, 1), y_val: (1117, 1)
+2026-12-09 21:51:47,674 - INFO - 
+Building LSTM model...
+2026-12-09 21:51:47,832 - INFO - None
+2026-12-09 21:51:47,832 - INFO - 
+Training model (50 epochs)...
+2026-12-09 21:58:21,885 - INFO - 
+Making predictions...
+2026-12-09 21:58:25,336 - INFO - 
+======================================================================
+2026-12-09 21:58:25,336 - INFO - TRAINING RESULTS - AMD_historical_max_20261209.csv
+2026-12-09 21:58:25,336 - INFO - ======================================================================
+2026-12-09 21:58:25,336 - INFO - Training RMSE: $1.09
+2026-12-09 21:58:25,336 - INFO - Training MAE: $0.58
+2026-12-09 21:58:25,336 - INFO - Validation RMSE: $15.44
+2026-12-09 21:58:25,336 - INFO - Validation MAE: $8.13
+2026-12-09 21:58:25,394 - INFO - 
+Model saved to: data\models\AMD_historical_max_20261209_lstm_model.h5
+2026-12-09 21:58:25,394 - INFO - 
+Generating plots...
+2026-12-09 21:58:26,657 - INFO - 
+Completed AMD_historical_max_20261209.csv!

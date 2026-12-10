@@ -31,3 +31,5 @@ Model saved to: data\models\CX_historical_max_20261105_lstm_model.h5
 Generating plots...
 2026-11-05 17:30:07,550 - INFO - 
 Completed CX_historical_max_20261105.csv!
+2026-12-09 21:58:26,657 - INFO - 
+Processing: CX_historical_max_20261105.csv

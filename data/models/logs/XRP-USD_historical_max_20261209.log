@@ -1,0 +1,33 @@
+2026-12-09 22:06:06,434 - INFO - 
+Processing: XRP-USD_historical_max_20261209.csv
+2026-12-09 22:06:06,457 - INFO - Total records: 3318
+2026-12-09 22:06:06,457 - INFO - Date range: 2017-11-09 00:00:00+00:00 to 2026-12-10 00:00:00+00:00
+2026-12-09 22:06:06,457 - INFO - Close price range: $0.14 - $3.56
+2026-12-09 22:06:06,466 - INFO - 
+Train set: 2987 records (2017-11-09 00:00:00+00:00 to 2026-01-12 00:00:00+00:00)
+2026-12-09 22:06:06,466 - INFO - Validation set: 331 records (2026-01-13 00:00:00+00:00 to 2026-12-10 00:00:00+00:00)
+2026-12-09 22:06:06,466 - INFO - 
+Sequence shapes:
+2026-12-09 22:06:06,466 - INFO -   X_train: (2927, 60, 1), y_train: (2927, 1)
+2026-12-09 22:06:06,466 - INFO -   X_val: (271, 60, 1), y_val: (271, 1)
+2026-12-09 22:06:06,466 - INFO - 
+Building LSTM model...
+2026-12-09 22:06:06,509 - INFO - None
+2026-12-09 22:06:06,509 - INFO - 
+Training model (50 epochs)...
+2026-12-09 22:07:49,441 - INFO - 
+Making predictions...
+2026-12-09 22:07:50,535 - INFO - 
+======================================================================
+2026-12-09 22:07:50,535 - INFO - TRAINING RESULTS - XRP-USD_historical_max_20261209.csv
+2026-12-09 22:07:50,539 - INFO - ======================================================================
+2026-12-09 22:07:50,539 - INFO - Training RMSE: $0.09
+2026-12-09 22:07:50,539 - INFO - Training MAE: $0.05
+2026-12-09 22:07:50,539 - INFO - Validation RMSE: $0.07
+2026-12-09 22:07:50,539 - INFO - Validation MAE: $0.06
+2026-12-09 22:07:50,570 - INFO - 
+Model saved to: data\models\XRP-USD_historical_max_20261209_lstm_model.h5
+2026-12-09 22:07:50,570 - INFO - 
+Generating plots...
+2026-12-09 22:07:50,949 - INFO - 
+Completed XRP-USD_historical_max_20261209.csv!
