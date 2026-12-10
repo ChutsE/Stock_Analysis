@@ -65,7 +65,7 @@ Configuración establecida el 7 de noviembre de 2026:
 - Workspace: `/home/chuts/Stock_Analysis`.
 - Dashboard: `data/dashboard/stock_dashboard.html`.
 - Parámetros habituales y de la actualización diaria: `--view dashboard --days 7 --past-days 7`. Son ocho anclas por activo: la actual más siete históricas. No confundir el horizonte `--days` con `--past-days`.
-- Activos configurados en `update_dashboard.py`: `BBAI CX DASH-USD ETH-USD INTC IVVPESO.MX LABB.MX NAFTRACISHRS.MX OXY PAXG-USD QCOM RENDER-USD SOL-USD`.
+- Activos configurados en `update_dashboard.py`: `BBAI CX DASH-USD ETH-USD INTC IVVPESO.MX LABB.MX NAFTRACISHRS.MX OXY PAXG-USD QCOM RENDER-USD SOL-USD AMD NVDA TSM XRP-USD`.
 - Acceso desde esta computadora: `http://localhost:8000/`. Desde otros dispositivos de la misma red: `http://192.168.1.152:8000/`. La IP puede cambiar; compruébala con `hostname -I` si deja de responder. `localhost` en otro dispositivo identifica ese otro dispositivo.
 - Servidor: `dashboard_server.py`, enlace predeterminado `0.0.0.0`, puerto 8000. Solo sirve `/` y la ruta del nombre del HTML; no publica el repositorio ni lista directorios. Admite `--dashboard-output`, `--host` y `--port`. `--host 127.0.0.1` limita el acceso a esta computadora.
 - `monitor_stocks.py --view dashboard --serve --port 8000` genera el HTML y luego mantiene un servidor activo. Si el servicio ya ocupa ese puerto, reutilízalo; no lances un segundo servidor en el mismo puerto.
