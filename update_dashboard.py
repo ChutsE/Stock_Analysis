@@ -29,3 +29,6 @@ if __name__ == "__main__":
         "--days", "7", "--past-days", "7",
     ]
     runpy.run_path(str(ROOT / "monitor_stocks.py"), run_name="__main__")
+    from dashboard_history import archive
+
+    print(f"Dashboard history saved to: {archive()}")

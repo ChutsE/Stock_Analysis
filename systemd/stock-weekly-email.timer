@@ -1,0 +1,9 @@
+[Unit]
+Description=Weekly stock email on Friday at 09:00 Mexico City time
+
+[Timer]
+OnCalendar=Fri *-*-* 09:00:00 America/Mexico_City
+Persistent=true
+
+[Install]
+WantedBy=timers.target

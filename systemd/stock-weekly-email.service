@@ -1,0 +1,11 @@
+[Unit]
+Description=Email the weekly Stock Analysis dashboard with a Codex overview
+After=stock-dashboard-update.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Trabajo/Stock_Analysis
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+ExecStart=/usr/bin/python3 weekly_report.py --codex --send
+UMask=0077
+TimeoutStartSec=12min

@@ -1,3 +1,4 @@
 __pycache__/
 .dashboard-deps/
 .dashboard-cache/
+data/weekly/

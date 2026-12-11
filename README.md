@@ -1,6 +1,6 @@
 # Stock Analysis (LSTM)
 
-Proyecto para descargar históricos de acciones, entrenar un modelo LSTM y monitorear predicciones para múltiples tickers.
+Proyecto para descargar históricos de acciones, entrenar un modelo LSTM y monitorear predicciones para múltiples tickers y enviar a Gmail el historial semanal del dashboard.
 
 ## Requisitos
 
@@ -8,12 +8,60 @@ Proyecto para descargar históricos de acciones, entrenar un modelo LSTM y monit
 pip install -r requirements.txt
 ```
 
-## Archivos principales
+## Scripts y configuración
 
-- `get_stock_history.py`: descarga históricos desde Yahoo Finance.
-- `train_lstm_model.py`: entrena modelos LSTM usando CSV históricos.
-- `monitor_stocks.py`: abre ventanas por ticker con predicción de próximos días.
-- `requirements.txt`: dependencias del proyecto.
+| Archivo | Función |
+| --- | --- |
+| `get_stock_history.py` | Descarga precios históricos de Yahoo Finance y, con `--stats`, estadísticas por ticker. |
+| `train_lstm_model.py` | Entrena una LSTM por CSV histórico y guarda el modelo, las métricas y las gráficas. |
+| `monitor_stocks.py` | Carga el modelo de cada activo, calcula RSI, medias móviles, ATR y pronósticos. Evalúa las señales y genera ventanas o un dashboard HTML. |
+| `update_dashboard.py` | Define los activos del tablero diario, prepara las dependencias locales, regenera el HTML y archiva la observación publicada. |
+| `dashboard_server.py` | Sirve el HTML por HTTP en la red local y permite al navegador detectar una actualización. |
+| `dashboard_history.py` | Lee las tarjetas y la serie de precios del HTML de Plotly. Guarda un JSON por fecha y hora de publicación, incluidos los tickers que fallaron. También importa un dashboard anterior. |
+| `weekly_report.py` | Reúne siete días de observaciones, agrupa los activos por señal, calcula la variación semanal y prepara el texto. Puede solicitar un resumen a Codex e invocar el envío. |
+| `weekly_scanner.py` | Ejecuta las reglas de patrones de precio de `.agents/skills/trader-scanner/scan.py` sobre cierres de EE. UU. presentes en los dashboards archivados. Incluye fecha y RSI. |
+| `codex_review.py` | Consulta el saldo disponible, selecciona el modelo y el esfuerzo, e invoca la revisión con Codex. Ejecutarlo directamente muestra la selección. |
+| `email_sender.py` | Configura el buzón personal, crea el mensaje y lo entrega a Gmail por SMTP con TLS. Puede enviar texto por su cuenta o recibir el informe del script semanal. |
+| `tests/test_weekly_email.py` | Comprueba la lectura de precios y señales, el calendario, la vista previa y los reintentos de entrega con SMTP simulado. |
+| `tests/test_codex_review.py` | Prueba el umbral de recursos, los argumentos de Codex y la exclusión de barras intradía del escáner. |
+| `requirements.txt` | Dependencias para descarga, entrenamiento e inferencia. El historial, el informe y el envío usan la biblioteca estándar de Python 3.10 o posterior. |
+| `systemd/stock-dashboard-{server,update}.service` y `stock-dashboard-update.timer` | Mantienen el servidor y programan la generación diaria. |
+| `systemd/stock-weekly-email.service` y `stock-weekly-email.timer` | Ejecutan una vez el informe con Codex y Gmail, y programan esa ejecución los viernes a las 09:00 en Ciudad de México. |
+
+## Carpetas
+
+| Ruta | Contenido |
+| --- | --- |
+| `data/dashboard/` | HTML publicado que alimenta el servidor y el historial. |
+| `data/historical/` | CSV de precios y metadatos. `done/` conserva descargas anteriores y `logs/` contiene registros históricos. |
+| `data/models/` | Modelos por ticker. `images/` contiene gráficas y `logs/` registra entrenamientos y métricas. |
+| `data/weekly/history/` | Observaciones locales fechadas que permiten reconstruir qué señal apareció cada día. |
+| `data/weekly/delivery/` | Comprobantes locales de entrega por buzón y semana, utilizados al reintentar. |
+| `docs/` | Guías de configuración y operación. |
+| `reports/` | Informes exportados, comparativos y borradores para lectura. |
+| `.github/agents/` | Definición de Stock Analysis Operator y reglas de interpretación. |
+| `.agents/skills/` | Instrucciones y herramientas del proyecto. La tabla siguiente describe cada subcarpeta. |
+| `systemd/` | Unidades de servicio y temporizadores de usuario para Linux. |
+| `tests/` | Pruebas locales. Se ejecutan con `python3 -m unittest discover -s tests`. |
+| `.dashboard-deps/`, `.dashboard-cache/` | Dependencias locales de Plotly y caché de Matplotlib usadas por el actualizador. |
+| `~/.config/stock-analysis/` | Configuración privada del buzón, fuera del repositorio. |
+
+### Herramientas de análisis en `.agents/skills/`
+
+| Carpeta | Script | Función |
+| --- | --- | --- |
+| `trader-dashboard/` | `SKILL.md` | Describe la configuración de activos y la operación del dashboard con los modelos existentes. |
+| `trader-scanner/` | `scan.py`, `scan_history.py` | Detectan patrones en acciones de EE. UU. y permiten reproducir una sesión desde CSV. |
+| `trader-analyst/` | `facts.py` | Consulta fundamentales y compara periodos con datos de la SEC. |
+| `trader-news/` | `news.py` | Busca noticias y publicaciones regulatorias con fecha y fuente. |
+| `trader-pelosi/` | `ptr.py` | Consulta declaraciones públicas de operaciones de miembros de la Cámara de Representantes de EE. UU. |
+| `trader-entry/` | `entry.py` | Comprueba una condición de entrada en velas intradía. |
+| `trader-exit/` | `exit.py` | Calcula el stop, el objetivo y el riesgo por acción de un plan de salida. |
+| `trader-budget/` | `size.py` | Dimensiona posiciones simuladas con el presupuesto y los límites elegidos. |
+| `trader-risk/` | `check.py` | Comprueba efectivo, exposición, horario y otros límites de una propuesta. |
+| `trader-broker/` | `ticket.py` | Administra tickets y revisiones de operaciones simuladas. |
+| `trader-alerts/` | `alerts.py` | Consulta el reloj de mercado y crea o comprueba alertas de precio. |
+| `trader-timemachine/` | `timemachine.py` | Simula planes intradía y los compara con sesiones anteriores. |
 
 ## Flujo recomendado (orden de ejecución)
 
@@ -55,10 +103,10 @@ Para dibujar también predicciones iniciadas en días históricos recientes, usa
 python monitor_stocks.py --tickers OXY AAPL --days 7 --past-days 5
 ```
 
-Con modelo específico:
+Este ejemplo selecciona automáticamente el modelo de cada ticker.
 
 ```bash
-python monitor_stocks.py --ticker IVVPESO.MX OXY RENDER-USD SOL-USD BBAI ETH-USD --days 7
+python monitor_stocks.py --tickers IVVPESO.MX OXY RENDER-USD SOL-USD BBAI ETH-USD --days 7
 ```
 
 ## Comandos útiles
@@ -90,7 +138,7 @@ python monitor_stocks.py --help
 
 ### Actualización diaria en esta computadora Linux
 
-El temporizador de usuario `stock-dashboard-update.timer` genera el dashboard a las **08:00 America/Mexico_City**, con los 13 activos configurados en `update_dashboard.py`, `--days 7` y `--past-days 7`. Los archivos de configuración están en `systemd/` y se instalan en `~/.config/systemd/user/`. El script usa Plotly instalado en `.dashboard-deps/` y el ajuste de compatibilidad HTTP `chrome131`.
+El temporizador de usuario `stock-dashboard-update.timer` genera el dashboard a las **08:00 America/Mexico_City**, con los activos configurados en `update_dashboard.py`, `--days 7` y `--past-days 7`. Los archivos de configuración están en `systemd/` y se instalan en `~/.config/systemd/user/`. El script usa Plotly instalado en `.dashboard-deps/` y el ajuste de compatibilidad HTTP `chrome131`.
 
 `stock-dashboard-server.service` mantiene el servidor en el puerto 8000. La página comprueba cada minuto si cambió el dashboard y se recarga automáticamente. La publicación del HTML es atómica; si ningún activo se procesa, se conserva la versión anterior. Si algunos fallan, el dashboard indica cuáles.
 
@@ -103,23 +151,12 @@ systemctl --user disable --now stock-dashboard-update.timer  # desactivar horari
 
 La computadora debe estar encendida y conectada a internet. El temporizador recupera una ejecución pendiente al volver a activarse si estuvo apagada. Se habilitó `linger` para que los servicios de usuario funcionen sin sesión abierta.
 
-## Estructura esperada
+## Informe semanal por correo
 
-```text
-Stock_Analysis/
-├── data/
-│   ├── historical/
-│   └── models/
-│       ├── images/
-│       └── logs/
-├── get_stock_history.py
-├── train_lstm_model.py
-├── monitor_stocks.py
-└── requirements.txt
-```
+El servicio prepara el informe los viernes a las **09:00 en Ciudad de México**. Incluye la evolución de los activos, señales del dashboard, patrones del escáner y una revisión de Codex según el saldo disponible. Para configurar Gmail, instalar el temporizador, previsualizar el informe o verificar una entrega, consulta la [guía del correo semanal](docs/weekly-email.md).
 
 ## Notas
 
-- `monitor_stocks.py` usa multiprocessing: cada ticker abre su propia ventana.
-- Si no pasas `--model`, el monitor usa el primer `.h5` disponible en `data/models/`.
-- Esto es para fines educativos; no es asesoría financiera.
+- En el modo de ventanas, `monitor_stocks.py` crea un proceso por ticker.
+- La selección automática usa el modelo coincidente más reciente de cada ticker en `data/models/`.
+- Las señales y los pronósticos se presentan con fines educativos.
