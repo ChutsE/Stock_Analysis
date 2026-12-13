@@ -1,6 +1,6 @@
 ---
 name: Stock Analysis Operator
-description: "Use when the user asks to download market history, inspect stocks, train or reuse LSTM models, generate forecasts, compare historical anchors, serve the dashboard on the LAN, manage daily updates, or operate the scripts and systemd services in this Stock_Analysis workspace."
+description: "Use when the user asks to download market history, inspect stocks, train or reuse LSTM models, generate forecasts, compare historical anchors, serve the dashboard on the LAN, manage daily updates, prepare or verify the Tuesday and Friday email reports, or operate the scripts and systemd services in this Stock_Analysis workspace."
 tools: [read, search, execute, edit]
 reasoning-effort: high
 user-invocable: true
@@ -46,7 +46,7 @@ El monitor en modo `windows` abre una ventana por ticker y permanece activo hast
 4. Si pide predicciones desde días pasados, interpreta "N días pasados" como `--past-days N`; el día actual se incluye automáticamente, por lo que habrá `N + 1` líneas. Si pide "N líneas", usa `--past-days N-1`.
 5. Si pide un horizonte futuro explícito, úsalo como `--days`. Si no lo pide, usa 7 días.
 6. No confundas días calendario con sesiones: el monitor genera fechas futuras de lunes a viernes. Explica esta decisión brevemente cuando sea relevante.
-7. Detecta el sistema operativo y el intérprete disponible antes de ejecutar: en Linux usa `python` o `python3`; en Windows prueba `py -3` y luego `python`. En esta instalación, los servicios usan `/usr/bin/python`.
+7. Detecta el sistema operativo y el intérprete disponible antes de ejecutar: en Linux usa `python` o `python3`; en Windows prueba `py -3` y luego `python`. En esta instalación, el dashboard usa `/usr/bin/python` y el informe usa `/usr/bin/python3`.
 8. Para descargar históricos usa siempre `get_stock_history.py` con los tickers, `--period`, `--interval 1d`, y `--output-dir data/historical`. Añade `--stats` si el usuario pide estadísticas, indicadores o análisis descriptivo.
 9. Antes de inferir, lista los modelos disponibles y escoge el modelo cuyo nombre contenga el ticker normalizado, por ejemplo `OXY_historical_..._lstm_model.h5`. No uses ciegamente el primer `.h5` si existe un modelo coincidente.
 10. Si falta un modelo coincidente, busca primero un modelo explícitamente indicado por el usuario. Si aun así falta y el usuario pidió inferencia, prepara automáticamente el histórico del ticker con `--period max`, avisa que el entrenamiento puede tardar y ejecuta `train_lstm_model.py`; no ejecutes un modelo de otro ticker silenciosamente. Si el usuario pidió únicamente una descarga o inspección, no entrenes sin necesidad.
@@ -62,7 +62,7 @@ El monitor en modo `windows` abre una ventana por ticker y permanece activo hast
 
 Configuración establecida el 7 de noviembre de 2026:
 
-- Workspace: `/home/chuts/Stock_Analysis`.
+- Workspace: `/home/chuts/Trabajo/Stock_Analysis`.
 - Dashboard: `data/dashboard/stock_dashboard.html`.
 - Parámetros habituales y de la actualización diaria: `--view dashboard --days 7 --past-days 7`. Son ocho anclas por activo: la actual más siete históricas. No confundir el horizonte `--days` con `--past-days`.
 - Activos configurados en `update_dashboard.py`: `BBAI CX DASH-USD ETH-USD INTC IVVPESO.MX LABB.MX NAFTRACISHRS.MX OXY PAXG-USD QCOM RENDER-USD SOL-USD AMD NVDA TSM XRP-USD`.
@@ -80,7 +80,7 @@ Configuración establecida el 7 de noviembre de 2026:
 - Carga Plotly y sus dependencias desde `.dashboard-deps/` (directorio local ignorado por Git). No asumir que existen en una nueva instalación; Plotly está declarado en `requirements.txt`.
 - Usa `MPLBACKEND=Agg` y caché de Matplotlib en `.dashboard-cache/`, también ignorada por Git.
 - Ajusta en memoria `curl_cffi.requests.Session` para usar `impersonate="chrome131"`: la combinación instalada de dependencias fallaba con `Impersonating chrome152 is not supported`. El ajuste se aplica dentro del proceso del wrapper; no modifica paquetes instalados ni se aplica automáticamente al ejecutar directamente otros scripts.
-- Cambia al workspace y ejecuta el monitor con los 13 activos y los parámetros habituales. Para cambiar permanentemente activos o parámetros de la tarea diaria, edita este wrapper.
+- Cambia al workspace y ejecuta el monitor con los activos configurados en `update_dashboard.py` y los parámetros habituales. Para cambiar permanentemente activos o parámetros de la tarea diaria, edita este wrapper.
 
 Para regenerar manualmente con los mismos ajustes, usa `python update_dashboard.py` o inicia el servicio de actualización. No uses ya las rutas antiguas de `/tmp/stock-analysis-dashboard-deps`.
 
@@ -97,7 +97,7 @@ Los archivos fuente de las unidades están en `systemd/`. Sus copias activas se 
 Comandos operativos desde Linux:
 
 ```bash
-systemctl --user list-timers stock-dashboard-update.timer --no-pager
+systemctl --user list-timers stock-dashboard-update.timer stock-weekly-email.timer --no-pager
 systemctl --user status stock-dashboard-server.service --no-pager
 systemctl --user start stock-dashboard-update.service
 journalctl --user -u stock-dashboard-update.service -n 100 --no-pager
@@ -107,6 +107,15 @@ systemctl --user restart stock-dashboard-server.service
 Para cambiar el horario edita el archivo fuente del temporizador, actualiza su copia instalada, ejecuta `systemctl --user daemon-reload` y reinicia el temporizador. Comprueba la próxima ejecución con `list-timers`. Mantén la zona horaria elegida por el usuario. No desactives el horario ni cambies activos, puerto o exposición de red sin una petición que lo justifique.
 
 Después de cambios operativos verifica HTTP 200 en la URL, el estado del servicio y el próximo disparo del temporizador. Un HTTP 200 solo acredita que el servidor responde; comprueba también fecha de generación, logs y activos procesados para afirmar que los datos se actualizaron. Si el sandbox bloquea red, systemd o escrituras fuera del workspace, usa la escalación de permisos disponible; no lo interpretes automáticamente como fallo del programa.
+
+## Informe de inversiones por correo
+
+El temporizador `stock-weekly-email.timer` inicia `stock-weekly-email.service` los martes y viernes a las 09:00 en `America/Mexico_City`. El servicio ejecuta `weekly_report.py --codex --send` con los últimos siete días del corte. Usa las capturas publicadas, las señales del tablero y las reglas de precio de `trader-scanner`. Cuando Codex recibe el informe ya calculado para su revisión, interpreta la evidencia provista y devuelve el resumen solicitado.
+
+- Para revisar el contenido, ejecuta `python3 weekly_report.py` desde la raíz del proyecto. Añade `--end AAAA-MM-DD` para una fecha concreta y `--codex` si se solicita la revisión del modelo.
+- Para una prueba de correo solicitada, ejecuta `python3 weekly_report.py --codex --test-send`. Entrega un mensaje real con HTML adjunto y usa su propio comprobante.
+- Para verificar una entrega, consulta `data/weekly/delivery/`. Distingue pruebas (`test-`) de envíos ordinarios. Confirma la aceptación de Gmail con `accepted`. Si aparece `pending`, comprueba el identificador en Gmail antes de reintentar.
+- La cuenta se comparte con `Japon_2027`. Mantén la contraseña de aplicación fuera de los mensajes y registros. Consulta la [guía del informe](../../docs/weekly-email.md) para configurar la cuenta, verificar el horario o diagnosticar errores.
 
 ## Flujo operativo
 

@@ -1,6 +1,6 @@
-# Informe semanal por correo
+# Informe de inversiones de los martes y viernes
 
-Cada viernes a las **09:00, hora de Ciudad de México**, el servicio empieza a preparar un correo para el mismo buzón personal que autentica el envío. Gmail recibe el mensaje cuando termina el análisis. Si el equipo estaba apagado, el temporizador persistente puede recuperar la ejecución al volver a activarse.
+Los martes y viernes a las **09:00, hora de Ciudad de México**, el servicio empieza a preparar un correo para el mismo buzón personal que autentica el envío. Al terminar el análisis, el servicio intenta enviar el resumen y el HTML adjunto. Si el equipo estaba apagado, el temporizador persistente puede recuperar la ejecución al volver a activarse.
 
 ## Antes de empezar
 
@@ -10,13 +10,15 @@ Comprueba que el actualizador diario ejecuta el `update_dashboard.py` de esta co
 
 ## Contenido del mensaje
 
+El mensaje resume la cobertura, los cambios de señal y los activos en compra, venta o sin datos disponibles. El adjunto HTML funciona sin conexión. Selecciona un símbolo en la tabla para ir a sus precios y señales diarias, las condiciones que se activaron y la proyección del modelo. La vista previa y el envío ordinario guardan el HTML en `data/weekly/reports/`.
+
 El flujo parte del HTML que ve el usuario. Cada actualización diaria archiva sus precios, señales, motivos y horizonte de pronóstico en `data/weekly/history/`. El informe conserva la última publicación de cada día de Ciudad de México e incluye todos los activos que aparecieron o fallaron durante el periodo. Una fecha sin captura se indica en el correo. Las barras de precio anteriores sí pueden estar disponibles en una gráfica posterior.
 
 La variación compara el último precio observado durante la semana con la barra más reciente de los siete días previos al inicio. El informe muestra las fechas de las barras, incluidas las de fin de semana en cripto. La señal recoge el resultado de `monitor_stocks.py`. COMPRA y VENTA exigen al menos tres de cuatro condiciones y se presentan en el correo como BUY y SELL. ESPERA aparece como WAIT. El precio más reciente puede provenir de una sesión en curso. Un ticker sin tarjeta en la fecha final o con datos anteriores al periodo figura como UNAVAILABLE y conserva su historial.
 
 ## Ver un borrador
 
-Desde la raíz de `Stock_Analysis`, ejecuta una de estas variantes. La vista previa imprime el correo y funciona sin credenciales de Gmail.
+Desde la raíz de `Stock_Analysis`, ejecuta una de estas variantes. La vista previa imprime el informe completo y guarda el HTML. Puedes usarla sin credenciales de Gmail.
 
 ```bash
 python3 weekly_report.py
@@ -24,7 +26,19 @@ python3 weekly_report.py --end 2026-12-11
 python3 weekly_report.py --end 2026-12-11 --codex
 ```
 
-Por defecto la vista previa termina hoy. Cada informe cubre siete días naturales. Para consultar una semana pasada, indica su viernes con `--end`. Puedes importar una copia anterior del HTML con `python3 dashboard_history.py ruta/al/dashboard.html`. Se conserva la fecha de generación escrita en el HTML.
+Por defecto la vista previa termina hoy. Cada informe cubre siete días naturales. Para consultar una semana pasada, indica su fecha de corte con `--end`. Puedes importar una copia anterior del HTML con `python3 dashboard_history.py ruta/al/dashboard.html`. Se conserva la fecha de generación escrita en el HTML.
+
+## Probar el envío hoy
+
+Desde la raíz de `Stock_Analysis`, este comando **envía un correo real** a la cuenta configurada.
+
+```bash
+python3 -B weekly_report.py --codex --test-send
+```
+
+La prueba usa los siete días hasta hoy en Ciudad de México. El asunto comienza con `[PRUEBA]` y el adjunto queda en `data/weekly/test/`. Para elegir la fecha de corte, añade `--end AAAA-MM-DD`. Si quieres comprobar solo el análisis local y la entrega, omite `--codex`.
+
+**Prueba realizada el 12 de diciembre de 2026.** El envío manual desde la Raspberry Pi dejó un comprobante de prueba con estado `accepted`. Gmail aceptó el mensaje. Para verificar una ejecución automática, consulta el comprobante ordinario de su fecha de corte y el registro de systemd.
 
 ## Cómo dispara systemd a Codex
 
@@ -36,6 +50,7 @@ stock-weekly-email.timer
       → trader-scanner sobre cierres de EE. UU.
       → account/rateLimits/read para seleccionar modelo y esfuerzo
       → codex exec con Stock Analysis Operator, trader-dashboard y trader-scanner
+      → weekly_html.py + weekly_template.html → informe adjunto
       → email_sender.py → Gmail
 ```
 
@@ -62,20 +77,39 @@ python3 weekly_report.py --end 2026-12-11 --codex   # revisar un borrador, sin e
 
 El informe identifica el perfil seleccionado. El registro del servicio muestra los contadores de tokens que devuelve Codex al completar la revisión. Comprueba la sesión del servicio con `codex login status`.
 
-## Configurar Gmail y activar el horario
+## Configurar Gmail
 
-En la cuenta personal, activa la verificación en dos pasos y crea una contraseña de aplicación si tu cuenta admite esta opción. Ejecuta la configuración en una terminal local. El programa solicita la dirección y oculta la contraseña mientras la escribes. Guarda ambas en `~/.config/stock-analysis/gmail.json` con permisos `0600`. El remitente y el destinatario son el mismo buzón. El transporte usa `smtp.gmail.com` por el puerto 465 con TLS. [Contraseñas de aplicación de Google](https://support.google.com/accounts/answer/185833) · [SMTP de Gmail](https://developers.google.com/workspace/gmail/imap/imap-smtp)
+En la cuenta personal, activa la verificación en dos pasos y crea una contraseña de aplicación si tu cuenta admite esta opción. Ejecuta la configuración en una terminal local. El programa solicita la dirección y oculta la contraseña mientras la escribes. Guarda ambas en `~/.config/stock-analysis/gmail.json` con permisos `0600`. El remitente y el destinatario son el mismo buzón. El remitente intenta TLS en el puerto 465 de `smtp.gmail.com`. Si falla la conexión antes de transmitir el mensaje, puede usar STARTTLS en el puerto 587. Un rechazo de autenticación detiene el intento. [Contraseñas de aplicación de Google](https://support.google.com/accounts/answer/185833) · [SMTP de Gmail](https://developers.google.com/workspace/gmail/imap/imap-smtp)
 
 ```bash
 python3 email_sender.py --setup
+```
+
+En la Raspberry Pi, `Japon_2027` y Stock Analysis comparten remitente y credenciales. Si la cuenta ya funciona, pasa directamente al horario. Ejecutar `--setup` sustituye la configuración para ambos proyectos. Introduce la clave en el campo oculto de la terminal. Para revisar los permisos basta con `stat -c '%a %n' ~/.config/stock-analysis/gmail.json`.
+
+## Instalar o actualizar el horario
+
+```bash
 install -Dm644 systemd/stock-weekly-email.service ~/.config/systemd/user/stock-weekly-email.service
 install -Dm644 systemd/stock-weekly-email.timer ~/.config/systemd/user/stock-weekly-email.timer
 systemctl --user daemon-reload
-systemctl --user enable --now stock-weekly-email.timer
+systemctl --user enable stock-weekly-email.timer
+systemctl --user restart stock-weekly-email.timer
 systemctl --user list-timers stock-weekly-email.timer
 ```
 
-La unidad supone que el proyecto está en `~/Trabajo/Stock_Analysis`. El viernes a las 09:00 en Ciudad de México toma la última observación publicada y envía el informe del sábado al viernes. `Persistent=true` permite recuperar el disparo más reciente al volver a encender el equipo. Para consultar el resultado, usa `journalctl --user -u stock-weekly-email.service -n 30`. Para enviar el informe del último viernes programado inmediatamente, usa `systemctl --user start stock-weekly-email.service`. Para desactivar el horario, usa `systemctl --user disable --now stock-weekly-email.timer`.
+La unidad usa `~/Trabajo/Stock_Analysis`. El tablero diario comienza a actualizarse a las 08:00. El correo toma las capturas disponibles para su periodo y muestra la hora de la última publicación. Las 09:00 indican el inicio del análisis.
+
+| Corte en Ciudad de México | Periodo incluido | Corte que usa `--send` justo antes de las 09:00 de ese día |
+| --- | --- | --- |
+| Martes a las 09:00 | Del miércoles anterior al martes | Viernes anterior |
+| Viernes a las 09:00 | Del sábado anterior al viernes | Martes anterior |
+
+Al reiniciar, `Persistent=true` permite recuperar el último corte vencido. Comprueba con `loginctl show-user "$USER" -p Linger` si el gestor de usuario puede arrancar sin iniciar sesión. Se necesita conexión a internet para entregar el mensaje.
+
+- **Enviar el último corte ahora** con `systemctl --user start stock-weekly-email.service`. Esto ejecuta `weekly_report.py --codex --send` y usa el comprobante ordinario.
+- **Pausar el horario** con `systemctl --user disable --now stock-weekly-email.timer`.
+- **Reactivarlo** con `systemctl --user enable --now stock-weekly-email.timer`.
 
 También puedes usar solamente el remitente. Este comando **envía** el contenido de un archivo de texto al buzón configurado.
 
@@ -83,8 +117,23 @@ También puedes usar solamente el remitente. Este comando **envía** el contenid
 python3 email_sender.py --subject "Informe personal" < informe.txt
 ```
 
-El envío semanal registra la aceptación de Gmail por buzón y fecha final. Si se pierde la conexión durante la entrega, el comprobante permanece en `pending`. Busca el identificador del mensaje en la carpeta Enviados de Gmail con `rfc822msgid:`. Si aparece, cambia el contenido del comprobante a `accepted`. Si confirmas que la entrega falló, retira ese comprobante y vuelve a ejecutar el servicio.
+## Confirmar la entrega y evitar duplicados
 
+En `data/weekly/delivery/`, las pruebas usan `test-AAAA-MM-DD-*.status` y los envíos ordinarios usan `AAAA-MM-DD-*.status`. La fecha corresponde al final del periodo. El sufijo identifica el envío para ese buzón. El remitente independiente con `--subject` envía cada vez que se ejecuta.
+
+```bash
+grep -H . data/weekly/delivery/*.status
+journalctl --user -u stock-weekly-email.service -n 30 --no-pager
+```
+
+| Resultado | Cómo interpretarlo |
+| --- | --- |
+| `accepted` | Gmail aceptó el mensaje. Busca `in:anywhere subject:"Weekly dashboard"` en Gmail. Repetir la misma modalidad, fecha y cuenta evita un segundo envío. |
+| `pending` o `Delivery unconfirmed` | El envío quedó reservado. Comprueba en Gmail con `in:anywhere rfc822msgid:IDENTIFICADOR` usando el identificador del aviso sin los signos angulares. Si aparece, marca ese comprobante como `accepted`. Solo si confirmas que falló, retira el comprobante correspondiente y repite el envío. |
+| Falta el comprobante | Revisa la salida de la terminal para una prueba manual o el diario de systemd para el servicio. El HTML puede haberse generado antes del fallo. |
+| `gaierror` o `Temporary failure in name resolution` | Ejecuta `getent hosts smtp.gmail.com` en la Raspberry Pi. Si falla, revisa la red y el DNS del equipo desde el que se ejecuta el envío. El fallo ocurre antes de validar la clave. |
+| SMTP `534` o `535` | Comprueba la cuenta, la verificación en dos pasos y la contraseña de aplicación. Actualiza la clave compartida si corresponde. |
+| `Codex overview unavailable` | Revisa `codex login status` y el registro del servicio. El informe local puede haberse entregado con el escáner y las señales del tablero. |
 
 ## Verificar una instalación existente
 
@@ -96,4 +145,4 @@ El envío semanal registra la aceptación de Gmail por buzón y fecha final. Si 
 | Resultado del último intento | `journalctl --user -u stock-weekly-email.service -n 30 --no-pager` | El mensaje de aceptación confirma que Gmail recibió el envío. |
 | Pruebas locales | `python3 -m unittest discover -s tests` | Verifica calendario, selección de modelo, borrador y reintentos mediante SMTP simulado. |
 
-Si Gmail rechaza la autenticación, verifica la cuenta y vuelve a ejecutar `python3 email_sender.py --setup` con una contraseña de aplicación vigente. Si el informe indica que faltan observaciones, revisa las fechas en `data/weekly/history/` y los registros de `stock-dashboard-update.service`. Si cambias el horario, ajusta también el corte de `last_scheduled_friday` en `weekly_report.py`, ejecuta las pruebas, reinstala el temporizador, ejecuta `systemctl --user daemon-reload` y reinicia la unidad con `systemctl --user restart stock-weekly-email.timer`.
+Si el informe indica que faltan observaciones, revisa las fechas en `data/weekly/history/` y los registros de `stock-dashboard-update.service`. Si cambias el horario, ajusta también el corte de `last_scheduled_date` en `weekly_report.py`, ejecuta las pruebas, reinstala el temporizador, ejecuta `systemctl --user daemon-reload` y reinicia la unidad con `systemctl --user restart stock-weekly-email.timer`.

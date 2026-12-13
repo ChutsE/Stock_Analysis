@@ -44,22 +44,55 @@ class WeeklyEmailTests(unittest.TestCase):
             _, newer = weekly.build_report(date(2026, 12, 12), snapshots)
             self.assertIn("TEST  UNAVAILABLE", newer)
 
-    def test_timer_catchup_before_friday_morning(self):
-        for stamp, expected in [("2026-12-11T08:59:59", "2026-12-04"), ("2026-12-11T09:00", "2026-12-11"),
-                                ("2026-12-14T07:00", "2026-12-11")]:
-            self.assertEqual(weekly.last_scheduled_friday(datetime.fromisoformat(stamp)), date.fromisoformat(expected))
+    def test_timer_catchup_and_morning_cutoffs(self):
+        cases = [
+            ("2026-12-11T08:59:59", "2026-12-08"),
+            ("2026-12-11T09:00", "2026-12-11"),
+            ("2026-12-14T07:00", "2026-12-11"),
+            ("2026-12-15T08:59:59", "2026-12-11"),
+            ("2026-12-15T09:00", "2026-12-15"),
+            ("2026-12-17T16:30", "2026-12-15"),
+            ("2027-01-01T08:59", "2026-12-29"),
+        ]
+        for stamp, expected in cases:
+            with self.subTest(stamp=stamp):
+                cutoff = weekly.last_scheduled_date(datetime.fromisoformat(stamp))
+                self.assertEqual(cutoff, date.fromisoformat(expected))
 
     def test_preview_with_codex_failure_never_sends(self):
-        with patch.object(sys, "argv", ["weekly_report.py", "--codex"]), \
+        report = weekly.WeeklyReport("Subject", ["Coverage", "1 asset"], "Scanner", {})
+        with TemporaryDirectory() as tmp, \
+                patch.object(sys, "argv", ["weekly_report.py", "--codex"]), \
+                patch.object(weekly, "HISTORY", Path(tmp) / "history"), \
                 patch.object(weekly, "weekly_observations"), \
-                patch.object(weekly, "build_report", return_value=("Subject", "Asset history")), \
+                patch.object(weekly, "prepare_report", return_value=report), \
                 patch.object(weekly, "current_profile"), \
                 patch.object(weekly, "codex_overview", side_effect=FileNotFoundError), \
                 patch.object(weekly, "send_to_self") as send, redirect_stdout(StringIO()) as preview:
             weekly.main()
             self.assertIn("Codex overview unavailable", preview.getvalue())
-            self.assertIn("Asset history", preview.getvalue())
+            self.assertIn("1 asset", preview.getvalue())
             send.assert_not_called()
+
+    def test_trial_uses_own_receipt_and_attaches_full_html(self):
+        end = date(2026, 12, 11)
+        data = {"generated": "2026-12-11T08:34", "assets": {}, "failed": ["X<Y"]}
+        with TemporaryDirectory() as tmp, \
+                patch.object(weekly, "HISTORY", Path(tmp) / "history"), \
+                patch.object(weekly, "weekly_observations", return_value={end: data}), \
+                patch.object(weekly, "send_to_self", return_value="accepted") as send:
+            for flag, key in [("--test-send", "test-2026-12-11"), ("--send", "2026-12-11")]:
+                with patch.object(sys, "argv", ["weekly_report.py", flag, "--end", str(end)]):
+                    weekly.main()
+                subject, body = send.call_args.args
+                self.assertEqual(subject.startswith("[PRUEBA]"), flag == "--test-send")
+                self.assertIn("X<Y", body)
+                self.assertEqual(send.call_args.kwargs["delivery_key"], key)
+                filename, html = send.call_args.kwargs["html_attachment"]
+                self.assertEqual(filename, "weekly-dashboard-2026-12-11.html")
+                self.assertIn("X&lt;Y", html)
+                self.assertNotIn("X<Y", html)
+                self.assertIn("Published signals", html)
 
     def test_smtp_acceptance_rejection_and_ambiguous_disconnect(self):
         with TemporaryDirectory() as tmp:
@@ -67,7 +100,8 @@ class WeeklyEmailTests(unittest.TestCase):
             conf = root / "gmail.json"
             conf.write_text(json.dumps(dict(address="test@example.invalid", app_password="test")))
             conf.chmod(0o600)
-            with patch.object(email_sender, "CONFIG", conf), patch.object(smtplib, "SMTP_SSL") as connection:
+            with patch.object(email_sender, "CONFIG", conf), patch.object(smtplib, "SMTP_SSL") as connection, \
+                    patch.object(smtplib, "SMTP") as alternate:
                 smtp = connection.return_value.__enter__.return_value
 
                 def send(day):
@@ -87,6 +121,30 @@ class WeeklyEmailTests(unittest.TestCase):
                 with self.assertRaisesRegex(RuntimeError, "Delivery unconfirmed"):
                     send("2026-12-18")
                 self.assertEqual(smtp.send_message.call_count, 3)
+                alternate.assert_not_called()
+
+    def test_dropped_connection_before_submission_uses_tls_before_login(self):
+        with patch.object(smtplib, "SMTP_SSL") as primary, patch.object(smtplib, "SMTP") as alternate:
+            primary.return_value.__enter__.return_value.login.side_effect = (
+                smtplib.SMTPServerDisconnected("Connection unexpectedly closed"))
+            alternate.return_value.__enter__.return_value.esmtp_features = {"auth": "PLAIN LOGIN"}
+            with email_sender.gmail_session("test@example.invalid", "test") as client:
+                client.send_message("test")
+            self.assertEqual(alternate.call_args.args, ("smtp.gmail.com", 587))
+            self.assertEqual([call[0] for call in client.method_calls],
+                             ["starttls", "ehlo_or_helo_if_needed", "auth", "send_message"])
+            client.auth.assert_called_once_with("PLAIN", client.auth_plain, initial_response_ok=False)
+
+    def test_authentication_failure_does_not_retry_credentials(self):
+        with patch.object(smtplib, "SMTP_SSL") as primary, patch.object(smtplib, "SMTP") as alternate:
+            smtp = primary.return_value.__enter__.return_value
+            smtp.esmtp_features = {"auth": "PLAIN LOGIN"}
+            smtp.auth.side_effect = smtplib.SMTPAuthenticationError(535, b"Authentication failed")
+            with self.assertRaises(smtplib.SMTPAuthenticationError):
+                with email_sender.gmail_session("test@example.invalid", "test"):
+                    self.fail("Login failed")
+            alternate.assert_not_called()
+            smtp.login.assert_not_called()
 
 
 if __name__ == "__main__":

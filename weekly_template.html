@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'">
+<title>{title}</title>
+<style>
+* {{ box-sizing:border-box }}
+body {{ margin:0; background:#f6f5f0; color:#192c39; font:16px/1.55 system-ui,sans-serif }}
+main {{ max-width:960px; margin:auto; padding:38px 18px }}
+h1 {{ margin:12px 0; font:600 clamp(34px,6vw,58px)/1.1 Georgia,serif; letter-spacing:-.035em }}
+h2 {{ margin:32px 0 12px; font-size:22px }}
+h3,p {{ margin:6px 0 }}
+header {{ display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:12px }}
+.summary {{ font-size:19px; font-weight:600; border-left:4px solid #10566b; padding-left:14px; margin:22px 0 }}
+article,.table {{ background:white; border-radius:12px; border:1px solid #dedfd9; margin:14px 0 }}
+article {{ padding:16px 20px; overflow-wrap:anywhere }}
+.table {{ overflow-x:auto }}
+table {{ width:100%; border-collapse:collapse; white-space:nowrap }}
+th,td {{ padding:10px 14px; text-align:right; border-bottom:1px solid #e6e7e2; font-variant-numeric:tabular-nums }}
+th:first-child {{ text-align:left }}
+a {{ color:#10566b; text-underline-offset:3px }}
+.BUY {{ color:#146046 }} .SELL {{ color:#a23c2e }} .WAIT {{ color:#835300 }}
+small,.context {{ font-size:14px; color:#455662 }}
+@media print {{ article {{ break-inside:avoid }} table {{ font-size:11px }} th,td {{ padding:4px }} }}
+</style>
+</head>
+<body><main>
+<small>Stock Analysis · Mexico City</small>
+<h1>{title}</h1>
+<p class="summary">{summary}</p>
+{review}
+<div class="context">{context}</div>
+<h2>Weekly observations and forecasts</h2>
+<div class="table"><table>
+<thead><tr><th>Asset</th><th>Signal</th><th>Price date</th><th>Price</th><th>Weekly change</th><th>LSTM forecast</th></tr></thead>
+<tbody>{table}</tbody></table></div>
+<h2>US price patterns · trader-scanner</h2>
+{scanner}
+<h2>Signal history and evidence</h2>
+{cards}
+</main></body></html>

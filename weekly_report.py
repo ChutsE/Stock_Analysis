@@ -1,6 +1,7 @@
 """Preview or email the last seven days of published dashboard observations."""
 
 import argparse
+from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 import json
 import smtplib
@@ -12,16 +13,20 @@ from codex_review import codex_overview, current_profile
 from dashboard_history import DASHBOARD, HISTORY, read_dashboard
 from email_sender import send_to_self
 from weekly_scanner import scanner_section
+from weekly_html import render_html
 
 ZONE = ZoneInfo("America/Mexico_City")
 LABEL = {"COMPRA": "BUY", "VENTA": "SELL", "ESPERA": "WAIT"}
 
 
-def last_scheduled_friday(now):
-    friday = now.date() - timedelta(days=(now.weekday() - 4) % 7)
-    if now.date() == friday and now.hour < 9:
-        return friday - timedelta(days=7)
-    return friday
+def last_scheduled_date(now):
+    """Return the latest Tuesday or Friday whose 09:00 local cutoff has passed."""
+    day = now.date()
+    if now.hour < 9:
+        day -= timedelta(days=1)
+    while day.weekday() not in (1, 4):
+        day -= timedelta(days=1)
+    return day
 
 
 def weekly_observations(start, end, directory=HISTORY, dashboard=DASHBOARD):
@@ -42,6 +47,18 @@ def weekly_observations(start, end, directory=HISTORY, dashboard=DASHBOARD):
     return by_day
 
 
+@dataclass
+class Asset:
+    symbol: str
+    signal: str
+    move: str
+    pct: float | None
+    quote_date: str | None
+    price: float | None
+    forecast: float | None
+    details: str
+
+
 def describe_asset(symbol, snapshots, start, end):
     prices = {}
     history = []
@@ -59,6 +76,7 @@ def describe_asset(symbol, snapshots, start, end):
 
     bars = sorted(d for d in prices if start.isoformat() <= d <= end.isoformat())
     prior = sorted(d for d in prices if (start - timedelta(days=7)).isoformat() <= d < start.isoformat())
+    pct = None
     move = "weekly change unavailable"
     if bars and prior:
         pct = (prices[bars[-1]] / prices[prior[-1]] - 1) * 100
@@ -77,17 +95,46 @@ def describe_asset(symbol, snapshots, start, end):
                     .replace("Sin triggers dominantes", "No dominant triggers").replace("; ", ", "))
         details.append(f"  {current['buy']}/4 buy, {current['sell']}/4 sell. {triggers}.")
         details.append(f"  LSTM at {snapshots[end]['horizon']} weekday steps: {current['forecast_pct']:+.2f}% vs observed price.")
-    return signal, "\n".join([f"{symbol}  {signal}  |  {move}", *details])
+    last = bars[-1] if bars else None
+    forecast = current["forecast_pct"] if current and signal != "UNAVAILABLE" else None
+    return Asset(symbol, signal, move, pct, last, prices.get(last), forecast, "\n".join(details))
 
 
-def build_report(end, snapshots):
+@dataclass
+class WeeklyReport:
+    subject: str
+    intro: list[str]
+    scanner: str
+    groups: dict[str, list[Asset]]
+
+    def text(self):
+        sections = ["\n".join(self.intro), self.scanner]
+        for label, assets in self.groups.items():
+            if assets:
+                sections.append(f"{label} ({len(assets)})")
+                sections.extend(f"{a.symbol}  {label}  |  {a.move}\n{a.details}" for a in assets)
+        return "\n\n".join(sections)
+
+    def email_summary(self, overview):
+        lines = self.intro[1:-2]
+        for label in ("BUY", "SELL", "UNAVAILABLE"):
+            if self.groups[label]:
+                lines.append(label + " · " + ", ".join(a.symbol for a in self.groups[label]))
+        if overview:
+            lines.extend(["", overview])
+        lines.extend(["", "The HTML attachment includes observed prices, forecasts, "
+                      "signal history and US price patterns. The latest prices may be intraday."])
+        return "\n".join(lines)
+
+
+def prepare_report(end, snapshots):
     start = end - timedelta(days=6)
     symbols = dict.fromkeys(symbol for snap in snapshots.values()
                             for symbol in [*snap["assets"], *snap["failed"]])
     groups = {label: [] for label in [*LABEL.values(), "UNAVAILABLE"]}
     for symbol in symbols:
-        signal, section = describe_asset(symbol, snapshots, start, end)
-        groups[signal].append(section)
+        asset = describe_asset(symbol, snapshots, start, end)
+        groups[asset.signal].append(asset)
     subject = f"Weekly dashboard | {start} to {end}"
     summary = " · ".join(f"{len(items)} {label}" for label, items in groups.items())
     missing = [start + timedelta(days=i) for i in range(7) if start + timedelta(days=i) not in snapshots]
@@ -109,25 +156,30 @@ def build_report(end, snapshots):
         "BUY or SELL requires at least three of four dashboard triggers. WAIT means neither side qualified. "
         "Signals are model-based research. Counts measure triggered rules, not probabilities.",
     ])
-    sections = ["\n".join(intro), scanner_section(snapshots, end)]
-    for label, items in groups.items():
-        if items:
-            sections.append(f"{label} ({len(items)})\n\n" + "\n\n".join(items))
-    return subject, "\n\n".join(sections)
+    return WeeklyReport(subject, intro, scanner_section(snapshots, end), groups)
+
+
+def build_report(end, snapshots):
+    report = prepare_report(end, snapshots)
+    return report.subject, report.text()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--end", type=date.fromisoformat, help="last date, YYYY-MM-DD (preview: today, send: most recent scheduled Friday)")
+    parser.add_argument("--end", type=date.fromisoformat, help="last date, YYYY-MM-DD (preview: today, send: most recent scheduled Tuesday or Friday)")
     parser.add_argument("--codex", action="store_true", help="include the project agent's overview")
-    parser.add_argument("--send", action="store_true", help="deliver to the configured inbox (default: print)")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--test-send", action="store_true", help="send a test for today with its own receipt")
+    mode.add_argument("--send", action="store_true", help="deliver to the configured inbox (default: print)")
     args = parser.parse_args()
     now = datetime.now(ZONE)
-    end = args.end or (last_scheduled_friday(now) if args.send else now.date())
+    end = args.end or (last_scheduled_date(now) if args.send else now.date())
     if end > now.date():
         parser.error("end date is in the future")
     snapshots = weekly_observations(end - timedelta(days=6), end)
-    subject, body = build_report(end, snapshots)
+    report = prepare_report(end, snapshots)
+    subject, body = report.subject, report.text()
+    overview = ""
     if args.codex:
         profile = current_profile()
         print(f"Weekly Codex review: {profile.describe()}", file=sys.stderr)
@@ -137,11 +189,21 @@ def main():
             print(f"Codex overview unavailable ({type(exc).__name__}). Check codex login status and connectivity.",
                   file=sys.stderr)
             overview = "Codex overview unavailable for this run."
-        body = f"CODEX OVERVIEW\nSelected {profile.describe()}\n" + overview + "\n\n" + body
-    if args.send:
-        print(send_to_self(subject, body, delivery_key=end.isoformat(), receipt_dir=HISTORY.parent / "delivery"))
+        overview = f"CODEX OVERVIEW\nSelected {profile.describe()}\n" + overview
+    if args.test_send:
+        subject = "[PRUEBA] " + subject
+    html = render_html(subject, overview, report.intro, report.scanner, report.groups)
+    filename = f"weekly-dashboard-{end}.html"
+    output = HISTORY.parent / ("test" if args.test_send else "reports") / filename
+    output.parent.mkdir(parents=True, exist_ok=True)
+    output.write_text(html, encoding="utf-8")
+    print(f"HTML: {output}", file=sys.stderr)
+    if args.send or args.test_send:
+        key = f"test-{end}" if args.test_send else end.isoformat()
+        print(send_to_self(subject, report.email_summary(overview), delivery_key=key,
+                           receipt_dir=HISTORY.parent / "delivery", html_attachment=(filename, html)))
     else:
-        print(subject + "\n\n" + body)
+        print("\n\n".join(part for part in (subject, overview, body) if part))
 
 
 if __name__ == "__main__":
