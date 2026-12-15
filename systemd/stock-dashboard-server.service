@@ -2,8 +2,8 @@
 Description=Stock dashboard LAN HTTP server
 
 [Service]
-WorkingDirectory=/home/chuts/Stock_Analysis
-ExecStart=/usr/bin/python -u /home/chuts/Stock_Analysis/dashboard_server.py --port 8000
+WorkingDirectory=/home/chuts/Trabajo/Stock_Analysis
+ExecStart=/usr/bin/python -u /home/chuts/Trabajo/Stock_Analysis/dashboard_server.py --port 8000
 Restart=on-failure
 RestartSec=5
 

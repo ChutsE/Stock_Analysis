@@ -109,7 +109,7 @@ def configure(*, renew_password=False):
 
 
 def send_to_self(subject, body, *, delivery_key=None, receipt_dir=None, html_attachment=None):
-    """Optionally attach a (filename, HTML text) pair to the message."""
+    """Optionally attach a (filename, UTF-8 HTML) pair to the message."""
     account = _read_account()
     address = account["address"]
     message = EmailMessage()
@@ -119,7 +119,11 @@ def send_to_self(subject, body, *, delivery_key=None, receipt_dir=None, html_att
     message.set_content(body)
     if html_attachment is not None:
         filename, html = html_attachment
-        message.add_attachment(html, subtype="html", filename=filename)
+        if isinstance(html, str):
+            html = html.encode("utf-8")
+        # Preserve the published file byte for byte, including long inline Plotly scripts.
+        message.add_attachment(html, maintype="text", subtype="html",
+                               params={"charset": "utf-8"}, filename=filename)
     receipt = None
     if delivery_key:
         digest = hashlib.sha256(f"{address}\n{delivery_key}".encode()).hexdigest()[:24]

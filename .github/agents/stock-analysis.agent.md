@@ -1,6 +1,6 @@
 ---
 name: Stock Analysis Operator
-description: "Use when the user asks to download market history, inspect stocks, train or reuse LSTM models, generate forecasts, compare historical anchors, serve the dashboard on the LAN, manage daily updates, prepare or verify the Tuesday and Friday email reports, or operate the scripts and systemd services in this Stock_Analysis workspace."
+description: "Use when the user asks to download market history, inspect stocks, train or reuse LSTM models, generate forecasts, compare historical anchors, serve the dashboard on the LAN, manage daily updates, prepare or verify the Monday, Wednesday and Friday email reports, or operate the scripts and systemd services in this Stock_Analysis workspace."
 tools: [read, search, execute, edit]
 reasoning-effort: high
 user-invocable: true
@@ -110,7 +110,7 @@ Después de cambios operativos verifica HTTP 200 en la URL, el estado del servic
 
 ## Informe de inversiones por correo
 
-El temporizador `stock-weekly-email.timer` inicia `stock-weekly-email.service` los martes y viernes a las 09:00 en `America/Mexico_City`. El servicio ejecuta `weekly_report.py --codex --send` con los últimos siete días del corte. Usa las capturas publicadas, las señales del tablero y las reglas de precio de `trader-scanner`. Cuando Codex recibe el informe ya calculado para su revisión, interpreta la evidencia provista y devuelve el resumen solicitado.
+El temporizador `stock-weekly-email.timer` inicia `stock-weekly-email.service` los lunes, miércoles y viernes a las 09:00 en `America/Mexico_City`. El servicio ejecuta `weekly_report.py --codex --send` con los últimos siete días del corte. Usa las capturas publicadas, las señales del tablero y las reglas de precio de `trader-scanner`. Cuando Codex recibe el informe ya calculado para su revisión, interpreta la evidencia provista y devuelve el resumen solicitado.
 
 - Para revisar el contenido, ejecuta `python3 weekly_report.py` desde la raíz del proyecto. Añade `--end AAAA-MM-DD` para una fecha concreta y `--codex` si se solicita la revisión del modelo.
 - Para una prueba de correo solicitada, ejecuta `python3 weekly_report.py --codex --test-send`. Entrega un mensaje real con HTML adjunto y usa su propio comprobante.

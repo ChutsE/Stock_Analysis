@@ -35,7 +35,8 @@ class WeeklyEmailTests(unittest.TestCase):
                 page.write_text(template.replace("@STAMP", stamp).replace("@SIGNAL", signal))
                 archive(page, history)
             snapshots = weekly.weekly_observations(date(2026, 12, 5), date(2026, 12, 11), history, page)
-            _, body = weekly.build_report(date(2026, 12, 11), snapshots)
+            subject, body = weekly.build_report(date(2026, 12, 11), snapshots)
+            self.assertEqual(subject, "Stock Analysis | 2026-12-11")
             self.assertIn("1 SELL · 0 WAIT · 1 UNAVAILABLE", body)
             self.assertIn("TEST  SELL  |  +10.00% since 2026-12-04", body)
             self.assertIn("12-09 WAIT | 12-11 SELL", body)
@@ -46,13 +47,16 @@ class WeeklyEmailTests(unittest.TestCase):
 
     def test_timer_catchup_and_morning_cutoffs(self):
         cases = [
-            ("2026-12-11T08:59:59", "2026-12-08"),
+            ("2026-12-11T08:59:59", "2026-12-09"),
             ("2026-12-11T09:00", "2026-12-11"),
-            ("2026-12-14T07:00", "2026-12-11"),
-            ("2026-12-15T08:59:59", "2026-12-11"),
-            ("2026-12-15T09:00", "2026-12-15"),
-            ("2026-12-17T16:30", "2026-12-15"),
-            ("2027-01-01T08:59", "2026-12-29"),
+            ("2026-12-13T12:00", "2026-12-11"),
+            ("2026-12-14T08:59:59", "2026-12-11"),
+            ("2026-12-14T09:00", "2026-12-14"),
+            ("2026-12-15T09:00", "2026-12-14"),
+            ("2026-12-16T08:59:59", "2026-12-14"),
+            ("2026-12-16T09:00", "2026-12-16"),
+            ("2026-12-17T16:30", "2026-12-16"),
+            ("2027-01-01T08:59", "2026-12-30"),
         ]
         for stamp, expected in cases:
             with self.subTest(stamp=stamp):
@@ -74,25 +78,54 @@ class WeeklyEmailTests(unittest.TestCase):
             self.assertIn("1 asset", preview.getvalue())
             send.assert_not_called()
 
-    def test_trial_uses_own_receipt_and_attaches_full_html(self):
+    def test_trial_and_scheduled_mail_attach_published_dashboard_and_keep_overview(self):
         end = date(2026, 12, 11)
         data = {"generated": "2026-12-11T08:34", "assets": {}, "failed": ["X<Y"]}
         with TemporaryDirectory() as tmp, \
                 patch.object(weekly, "HISTORY", Path(tmp) / "history"), \
+                patch.object(weekly, "DASHBOARD", Path(tmp) / "stock_dashboard.html"), \
+                patch.object(weekly.socket, "gethostname", return_value="stocks"), \
                 patch.object(weekly, "weekly_observations", return_value={end: data}), \
+                patch.object(weekly, "current_profile"), \
+                patch.object(weekly, "codex_overview", return_value="Original overview.") as review, \
                 patch.object(weekly, "send_to_self", return_value="accepted") as send:
             for flag, key in [("--test-send", "test-2026-12-11"), ("--send", "2026-12-11")]:
-                with patch.object(sys, "argv", ["weekly_report.py", flag, "--end", str(end)]):
+                page = f"<title>Stock Analysis Dashboard</title><script>plot('{key}')</script>".encode()
+                weekly.DASHBOARD.write_bytes(page)
+                with patch.object(sys, "argv", ["weekly_report.py", flag, "--codex", "--end", str(end)]):
                     weekly.main()
                 subject, body = send.call_args.args
-                self.assertEqual(subject.startswith("[PRUEBA]"), flag == "--test-send")
+                prefix = "[PRUEBA] " if flag == "--test-send" else ""
+                self.assertEqual(subject, prefix + "Stock Analysis | 2026-12-11")
+                self.assertEqual(review.call_args.args[0], "Weekly dashboard | 2026-12-05 to 2026-12-11")
+                self.assertIn("Original overview.", body)
                 self.assertIn("X<Y", body)
+                self.assertIn("http://stocks.local:8000/", body)
                 self.assertEqual(send.call_args.kwargs["delivery_key"], key)
-                filename, html = send.call_args.kwargs["html_attachment"]
-                self.assertEqual(filename, "weekly-dashboard-2026-12-11.html")
+                self.assertEqual(send.call_args.kwargs["html_attachment"], ("stock_dashboard.html", page))
+                folder = "test" if flag == "--test-send" else "reports"
+                html = (Path(tmp) / folder / "weekly-dashboard-2026-12-11.html").read_text()
                 self.assertIn("X&lt;Y", html)
                 self.assertNotIn("X<Y", html)
                 self.assertIn("Published signals", html)
+            weekly.DASHBOARD.unlink()
+            with patch.object(sys, "argv", ["weekly_report.py", "--send", "--end", str(end)]):
+                weekly.main()
+            self.assertIsNone(send.call_args.kwargs["html_attachment"])
+            self.assertIn("unavailable to attach", send.call_args.args[1])
+
+    def test_dashboard_attachment_preserves_inline_scripts(self):
+        html = ("<title>Gráficas</title>\n<script>" + "x" * 2500 + "</script>").encode()
+        with patch.object(email_sender, "_read_account", return_value=dict(
+                address="test@example.invalid", app_password="test")), \
+                patch.object(email_sender, "gmail_session") as session:
+            email_sender.send_to_self("Stock Analysis | 2026-12-11", "Overview",
+                                      html_attachment=("stock_dashboard.html", html))
+            message, = session.return_value.__enter__.return_value.send_message.call_args.args
+            attachment, = message.iter_attachments()
+            self.assertEqual(attachment.get_content_type(), "text/html")
+            self.assertEqual(attachment.get_filename(), "stock_dashboard.html")
+            self.assertEqual(attachment.get_payload(decode=True), html)
 
     def test_smtp_acceptance_rejection_and_ambiguous_disconnect(self):
         with TemporaryDirectory() as tmp:

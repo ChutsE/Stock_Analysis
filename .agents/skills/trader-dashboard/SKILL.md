@@ -1,6 +1,6 @@
 ---
 name: trader-dashboard
-description: Actualiza el dashboard de Stock_Analysis con modelos LSTM existentes y configura nuevos tickers para la actualización diaria. Explica cómo se archivan las señales para el correo de martes y viernes.
+description: Actualiza el dashboard de Stock_Analysis con modelos LSTM existentes y configura nuevos tickers para la actualización diaria. Explica cómo se archivan las señales para el correo de lunes, miércoles y viernes.
 license: MIT
 ---
 
@@ -30,4 +30,4 @@ La actualización diaria incluye `BBAI CX DASH-USD ETH-USD INTC IVVPESO.MX LABB.
 
 La actualización diaria de las 08:00 guarda la captura publicada en `data/weekly/history/`. Para archivar manualmente el tablero actual, ejecuta `python3 dashboard_history.py`. Se utiliza la fecha de publicación del HTML. Consulta las señales guardadas para cada día y distingue los días sin captura de los días con señal ESPERA.
 
-Los martes y viernes a las 09:00 en Ciudad de México se prepara un resumen con el HTML de los últimos siete días. Para revisar un periodo, ejecuta `python3 weekly_report.py --end AAAA-MM-DD`. El archivo se guarda en `data/weekly/reports/`. Cuando recibas los resultados ya calculados para redactar el resumen, usa las fechas, señales y precios suministrados. [Guía del correo de inversiones](../../../docs/weekly-email.md)
+Los lunes, miércoles y viernes a las 09:00 en Ciudad de México se prepara un resumen con el HTML de los últimos siete días. Para revisar un periodo, ejecuta `python3 weekly_report.py --end AAAA-MM-DD`. El archivo se guarda en `data/weekly/reports/`. Cuando recibas los resultados ya calculados para redactar el resumen, usa las fechas, señales y precios suministrados. [Guía del correo de inversiones](../../../docs/weekly-email.md)

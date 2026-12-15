@@ -1,4 +1,4 @@
-"""Render the weekly dashboard as a standalone, offline email attachment."""
+"""Render the detailed weekly report for the local archive."""
 
 from html import escape
 from pathlib import Path

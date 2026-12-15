@@ -12,7 +12,7 @@ Para los históricos del proyecto, ejecuta `python3 .agents/skills/trader-scanne
 
 Con acceso a datos, `scan.py daily --symbols INTC,QCOM,OXY --no-write --json` analiza cierres. `scan.py orb --symbols INTC,QCOM,OXY --no-write --json` analiza velas intradía. `scan.py universe` prepara el universo estadounidense. Omite `--no-write` para entregar `trader/watchlist.json` al siguiente módulo si forma parte del encargo. En el proyecto, las series `.MX` y de cripto requieren su propio calendario. Usa SMA, RSI y ATR del tablero como contexto y etiqueta el horizonte de la LSTM.
 
-## Uso en el informe de martes y viernes
+## Uso en el informe de lunes, miércoles y viernes
 
 `weekly_scanner.py` ejecuta `session` y `find_setups` de `scan.py` para los símbolos estadounidenses admitidos. Descarta las sesiones abiertas al publicar cada captura y requiere al menos 30 cierres con datos recientes. Informa la fecha del último cierre analizado, el RSI y los patrones detectados. El tablero aporta precios y carece de volumen, de modo que el informe omite el filtro de liquidez.
 

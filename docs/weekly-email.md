@@ -1,6 +1,6 @@
-# Informe de inversiones de los martes y viernes
+# Informe de inversiones de los lunes, miércoles y viernes
 
-Los martes y viernes a las **09:00, hora de Ciudad de México**, el servicio empieza a preparar un correo para el mismo buzón personal que autentica el envío. Al terminar el análisis, el servicio intenta enviar el resumen y el HTML adjunto. Si el equipo estaba apagado, el temporizador persistente puede recuperar la ejecución al volver a activarse.
+Los lunes, miércoles y viernes a las **09:00, hora de Ciudad de México**, el servicio empieza a preparar un correo para el mismo buzón personal que autentica el envío. Al terminar el análisis, el servicio intenta enviar el resumen y el HTML adjunto. Si el equipo estaba apagado, el temporizador persistente puede recuperar la ejecución al volver a activarse.
 
 ## Antes de empezar
 
@@ -10,7 +10,11 @@ Comprueba que el actualizador diario ejecuta el `update_dashboard.py` de esta co
 
 ## Contenido del mensaje
 
-El mensaje resume la cobertura, los cambios de señal y los activos en compra, venta o sin datos disponibles. El adjunto HTML funciona sin conexión. Selecciona un símbolo en la tabla para ir a sus precios y señales diarias, las condiciones que se activaron y la proyección del modelo. La vista previa y el envío ordinario guardan el HTML en `data/weekly/reports/`.
+El asunto usa la fecha de corte en Ciudad de México, por ejemplo `Stock Analysis | 2026-12-16`. El mensaje resume la cobertura, los cambios de señal y los activos en compra, venta o sin datos disponibles. Conserva la revisión de Codex cuando está disponible.
+
+El enlace al **Stock Analysis Dashboard** abre la última publicación desde la red local en `http://<nombre-del-equipo>.local:8000/`. El adjunto `stock_dashboard.html` es una copia del archivo publicado al enviar el mensaje. Descárgalo y ábrelo en un navegador para ver las gráficas interactivas sin conexión. Si el envío se retrasó o se eligió un corte anterior con `--end`, el tablero puede ser más reciente que el resumen. Consulta la fecha de generación en su encabezado. Si falta el archivo y hay historial suficiente, el correo indica que el adjunto no está disponible.
+
+La vista previa y el envío ordinario guardan el informe semanal detallado con la tabla de señales y los patrones del escáner en `data/weekly/reports/`.
 
 El flujo parte del HTML que ve el usuario. Cada actualización diaria archiva sus precios, señales, motivos y horizonte de pronóstico en `data/weekly/history/`. El informe conserva la última publicación de cada día de Ciudad de México e incluye todos los activos que aparecieron o fallaron durante el periodo. Una fecha sin captura se indica en el correo. Las barras de precio anteriores sí pueden estar disponibles en una gráfica posterior.
 
@@ -36,7 +40,7 @@ Desde la raíz de `Stock_Analysis`, este comando **envía un correo real** a la 
 python3 -B weekly_report.py --codex --test-send
 ```
 
-La prueba usa los siete días hasta hoy en Ciudad de México. El asunto comienza con `[PRUEBA]` y el adjunto queda en `data/weekly/test/`. Para elegir la fecha de corte, añade `--end AAAA-MM-DD`. Si quieres comprobar solo el análisis local y la entrega, omite `--codex`.
+La prueba usa los siete días hasta hoy en Ciudad de México. El asunto comienza con `[PRUEBA]` y el informe semanal detallado queda en `data/weekly/test/`. Para elegir la fecha de corte, añade `--end AAAA-MM-DD`. Si quieres comprobar solo el análisis local y la entrega, omite `--codex`.
 
 **Prueba realizada el 12 de diciembre de 2026.** El envío manual desde la Raspberry Pi dejó un comprobante de prueba con estado `accepted`. Gmail aceptó el mensaje. Para verificar una ejecución automática, consulta el comprobante ordinario de su fecha de corte y el registro de systemd.
 
@@ -50,7 +54,8 @@ stock-weekly-email.timer
       → trader-scanner sobre cierres de EE. UU.
       → account/rateLimits/read para seleccionar modelo y esfuerzo
       → codex exec con Stock Analysis Operator, trader-dashboard y trader-scanner
-      → weekly_html.py + weekly_template.html → informe adjunto
+      → weekly_html.py + weekly_template.html → informe semanal local
+      → data/dashboard/stock_dashboard.html → tablero adjunto
       → email_sender.py → Gmail
 ```
 
@@ -102,8 +107,9 @@ La unidad usa `~/Trabajo/Stock_Analysis`. El tablero diario comienza a actualiza
 
 | Corte en Ciudad de México | Periodo incluido | Corte que usa `--send` justo antes de las 09:00 de ese día |
 | --- | --- | --- |
-| Martes a las 09:00 | Del miércoles anterior al martes | Viernes anterior |
-| Viernes a las 09:00 | Del sábado anterior al viernes | Martes anterior |
+| Lunes a las 09:00 | Del martes anterior al lunes | Viernes anterior |
+| Miércoles a las 09:00 | Del jueves anterior al miércoles | Lunes anterior |
+| Viernes a las 09:00 | Del sábado anterior al viernes | Miércoles anterior |
 
 Al reiniciar, `Persistent=true` permite recuperar el último corte vencido. Comprueba con `loginctl show-user "$USER" -p Linger` si el gestor de usuario puede arrancar sin iniciar sesión. Se necesita conexión a internet para entregar el mensaje.
 
@@ -128,7 +134,7 @@ journalctl --user -u stock-weekly-email.service -n 30 --no-pager
 
 | Resultado | Cómo interpretarlo |
 | --- | --- |
-| `accepted` | Gmail aceptó el mensaje. Busca `in:anywhere subject:"Weekly dashboard"` en Gmail. Repetir la misma modalidad, fecha y cuenta evita un segundo envío. |
+| `accepted` | Gmail aceptó el mensaje. Busca `in:anywhere subject:"Stock Analysis"` en Gmail. Repetir la misma modalidad, fecha y cuenta evita un segundo envío. |
 | `pending` o `Delivery unconfirmed` | El envío quedó reservado. Comprueba en Gmail con `in:anywhere rfc822msgid:IDENTIFICADOR` usando el identificador del aviso sin los signos angulares. Si aparece, marca ese comprobante como `accepted`. Solo si confirmas que falló, retira el comprobante correspondiente y repite el envío. |
 | Falta el comprobante | Revisa la salida de la terminal para una prueba manual o el diario de systemd para el servicio. El HTML puede haberse generado antes del fallo. |
 | `gaierror` o `Temporary failure in name resolution` | Ejecuta `getent hosts smtp.gmail.com` en la Raspberry Pi. Si falla, revisa la red y el DNS del equipo desde el que se ejecuta el envío. El fallo ocurre antes de validar la clave. |

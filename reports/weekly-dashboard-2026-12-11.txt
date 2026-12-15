@@ -1,0 +1,133 @@
+Weekly dashboard | 2026-12-05 to 2026-12-11
+
+CODEX OVERVIEW
+Selected gpt-6-luna / high · Codex plan allowance (lowest available window) unavailable
+Codex overview unavailable for this run.
+
+DASHBOARD COVERAGE
+17 assets   0 BUY · 1 SELL · 16 WAIT · 0 UNAVAILABLE
+Last dashboard in this period: 2026-12-11 08:34 Mexico City.
+Changes from Dec 09 to Dec 11: BBAI SELL → WAIT.
+No saved dashboard: Dec 05, Dec 06, Dec 07, Dec 08, Dec 10.
+Prices are in each asset's quoted currency. The newest daily bar can still be trading. Weekly change compares the last observed bar with the last available bar before the week.
+BUY or SELL requires at least three of four dashboard triggers. WAIT means neither side qualified. Signals are model-based research. Counts measure triggered rules, not probabilities.
+
+TRADER-SCANNER · US PRICE PATTERNS
+Price patterns use completed US sessions. Dashboard bars contain prices only, so the scanner's volume and liquidity screen is omitted.
+BBAI (2026-12-10): no price pattern. RSI(14) 38.8.
+CX (2026-12-10): no price pattern. RSI(14) 37.5.
+INTC (2026-12-10): no price pattern. RSI(14) 33.3.
+OXY (2026-12-10): oversold. RSI(14) 29.0.
+QCOM (2026-12-10): no price pattern. RSI(14) 39.3.
+AMD (2026-12-10): no price pattern. RSI(14) 39.8.
+NVDA (2026-12-10): oversold. RSI(14) 28.9.
+TSM (2026-12-10): no price pattern. RSI(14) 35.4.
+
+SELL (1)
+
+RENDER-USD  SELL  |  +2.28% since 2026-12-04
+  Published signals: 12-09 SELL | 12-11 SELL
+  Observed prices: 12-05 1.01 | 12-06 1.06 | 12-07 1.08 | 12-08 1.07 | 12-09 1.13 | 12-10 1.07 | 12-11 1.06
+  0/4 buy, 3/4 sell. Price <= SMA20, SMA20 <= SMA50, Forecast <= -2%.
+  LSTM at 7 weekday steps: -2.77% vs observed price.
+
+WAIT (16)
+
+BBAI  WAIT  |  -7.94% since 2026-12-04
+  Published signals: 12-09 SELL | 12-11 WAIT
+  Observed prices: 12-07 1.78 | 12-08 1.77 | 12-09 1.80 | 12-10 1.73 | 12-11 1.74
+  0/4 buy, 2/4 sell. Price <= SMA20, SMA20 <= SMA50.
+  LSTM at 7 weekday steps: +1.29% vs observed price.
+
+CX  WAIT  |  -8.24% since 2026-12-04
+  Published signals: 12-09 WAIT | 12-11 WAIT
+  Observed prices: 12-07 9.87 | 12-08 9.82 | 12-09 10.01 | 12-10 9.39 | 12-11 9.47
+  0/4 buy, 2/4 sell. Price <= SMA20, SMA20 <= SMA50.
+  LSTM at 7 weekday steps: +1.30% vs observed price.
+
+DASH-USD  WAIT  |  -0.24% since 2026-12-04
+  Published signals: 12-09 WAIT | 12-11 WAIT
+  Observed prices: 12-05 27.50 | 12-06 29.34 | 12-07 29.70 | 12-08 28.85 | 12-09 29.65 | 12-10 28.52 | 12-11 27.91
+  0/4 buy, 2/4 sell. Price <= SMA20, SMA20 <= SMA50.
+  LSTM at 7 weekday steps: +0.37% vs observed price.
+
+ETH-USD  WAIT  |  +2.04% since 2026-12-04
+  Published signals: 12-09 WAIT | 12-11 WAIT
+  Observed prices: 12-05 1,327.89 | 12-06 1,431.27 | 12-07 1,442.10 | 12-08 1,428.83 | 12-09 1,509.61 | 12-10 1,448.06 | 12-11 1,441.20
+  1/4 buy, 2/4 sell. Forecast >= +2%, Price <= SMA20, SMA20 <= SMA50.
+  LSTM at 7 weekday steps: +7.58% vs observed price.
+
+INTC  WAIT  |  -8.44% since 2026-12-04
+  Published signals: 12-09 WAIT | 12-11 WAIT
+  Observed prices: 12-07 55.64 | 12-08 55.35 | 12-09 57.55 | 12-10 53.28 | 12-11 53.57
+  0/4 buy, 2/4 sell. Price <= SMA20, SMA20 <= SMA50.
+  LSTM at 7 weekday steps: +0.64% vs observed price.
+
+IVVPESO.MX  WAIT  |  -3.23% since 2026-12-04
+  Published signals: 12-09 WAIT | 12-11 WAIT
+  Observed prices: 12-07 147.06 | 12-08 147.90 | 12-09 147.73 | 12-10 143.60
+  Latest dashboard price is dated 2026-12-10.
+  0/4 buy, 2/4 sell. Price <= SMA20, SMA20 <= SMA50.
+  LSTM at 7 weekday steps: +1.86% vs observed price.
+
+LABB.MX  WAIT  |  -5.45% since 2026-12-04
+  Published signals: 12-09 WAIT | 12-11 WAIT
+  Observed prices: 12-07 14.15 | 12-08 14.01 | 12-09 13.92 | 12-10 13.52
+  Latest dashboard price is dated 2026-12-10.
+  2/4 buy, 1/4 sell. SMA20 > SMA50, Forecast >= +2%, Price <= SMA20.
+  LSTM at 7 weekday steps: +3.45% vs observed price.
+
+NAFTRACISHRS.MX  WAIT  |  -2.58% since 2026-12-04
+  Published signals: 12-09 WAIT | 12-11 WAIT
+  Observed prices: 12-07 70.66 | 12-08 70.65 | 12-09 70.97 | 12-10 69.39
+  Latest dashboard price is dated 2026-12-10.
+  2/4 buy, 1/4 sell. SMA20 > SMA50, Forecast >= +2%, Price <= SMA20.
+  LSTM at 7 weekday steps: +2.59% vs observed price.
+
+OXY  WAIT  |  -7.40% since 2026-12-04
+  Published signals: 12-09 WAIT | 12-11 WAIT
+  Observed prices: 12-07 54.28 | 12-08 54.14 | 12-09 54.12 | 12-10 52.58 | 12-11 50.26
+  2/4 buy, 2/4 sell. RSI <= 30, Forecast >= +2%, Price <= SMA20, SMA20 <= SMA50.
+  LSTM at 7 weekday steps: +2.28% vs observed price.
+
+PAXG-USD  WAIT  |  -1.38% since 2026-12-04
+  Published signals: 12-09 WAIT | 12-11 WAIT
+  Observed prices: 12-05 3,748.66 | 12-06 3,780.98 | 12-07 3,757.13 | 12-08 3,730.41 | 12-09 3,800.38 | 12-10 3,649.98 | 12-11 3,698.72
+  1/4 buy, 1/4 sell. Price > SMA20, SMA20 <= SMA50.
+  LSTM at 7 weekday steps: +1.09% vs observed price.
+
+QCOM  WAIT  |  -5.99% since 2026-12-04
+  Published signals: 12-09 WAIT | 12-11 WAIT
+  Observed prices: 12-07 155.93 | 12-08 156.70 | 12-09 160.97 | 12-10 151.96 | 12-11 152.27
+  0/4 buy, 2/4 sell. Price <= SMA20, SMA20 <= SMA50.
+  LSTM at 7 weekday steps: +0.40% vs observed price.
+
+SOL-USD  WAIT  |  -1.65% since 2026-12-04
+  Published signals: 12-09 WAIT | 12-11 WAIT
+  Observed prices: 12-05 56.54 | 12-06 61.25 | 12-07 59.25 | 12-08 59.65 | 12-09 62.38 | 12-10 57.88 | 12-11 56.63
+  1/4 buy, 2/4 sell. Forecast >= +2%, Price <= SMA20, SMA20 <= SMA50.
+  LSTM at 7 weekday steps: +3.07% vs observed price.
+
+AMD  WAIT  |  -10.01% since 2026-12-04
+  Published signals: 12-09 WAIT | 12-11 WAIT
+  Observed prices: 12-07 428.69 | 12-08 418.96 | 12-09 437.85 | 12-10 407.45 | 12-11 405.97
+  0/4 buy, 2/4 sell. Price <= SMA20, SMA20 <= SMA50.
+  LSTM at 7 weekday steps: +0.53% vs observed price.
+
+NVDA  WAIT  |  -9.11% since 2026-12-04
+  Published signals: 12-09 WAIT | 12-11 WAIT
+  Observed prices: 12-07 130.87 | 12-08 129.86 | 12-09 132.82 | 12-10 125.57 | 12-11 126.16
+  0/4 buy, 2/4 sell. Price <= SMA20, SMA20 <= SMA50.
+  LSTM at 7 weekday steps: -0.19% vs observed price.
+
+TSM  WAIT  |  -9.22% since 2026-12-04
+  Published signals: 12-09 WAIT | 12-11 WAIT
+  Observed prices: 12-07 339.74 | 12-08 336.59 | 12-09 340.37 | 12-10 324.26 | 12-11 324.37
+  0/4 buy, 2/4 sell. Price <= SMA20, SMA20 <= SMA50.
+  LSTM at 7 weekday steps: +0.86% vs observed price.
+
+XRP-USD  WAIT  |  +4.69% since 2026-12-04
+  Published signals: 12-09 WAIT | 12-11 WAIT
+  Observed prices: 12-05 0.74 | 12-06 0.77 | 12-07 0.79 | 12-08 0.79 | 12-09 0.82 | 12-10 0.78 | 12-11 0.77
+  0/4 buy, 2/4 sell. Price <= SMA20, SMA20 <= SMA50.
+  LSTM at 7 weekday steps: +0.47% vs observed price.

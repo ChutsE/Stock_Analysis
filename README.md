@@ -19,15 +19,15 @@ pip install -r requirements.txt
 | `dashboard_server.py` | Sirve el HTML por HTTP en la red local y permite al navegador detectar una actualización. |
 | `dashboard_history.py` | Lee las tarjetas y la serie de precios del HTML de Plotly. Guarda un JSON por fecha y hora de publicación, incluidos los tickers que fallaron. También importa un dashboard anterior. |
 | `weekly_report.py` | Reúne siete días de observaciones, agrupa los activos por señal, calcula la variación semanal y prepara el texto. Genera el HTML y admite vista previa, prueba de entrega y envío programado. |
-| `weekly_html.py` y `weekly_template.html` | Crean el HTML adjunto con tabla de activos, historial, patrones del escáner y revisión de Codex cuando está disponible. |
+| `weekly_html.py` y `weekly_template.html` | Crean el informe local con tabla de activos, historial, patrones del escáner y revisión de Codex cuando está disponible. |
 | `weekly_scanner.py` | Ejecuta las reglas de patrones de precio de `.agents/skills/trader-scanner/scan.py` sobre cierres de EE. UU. presentes en los dashboards archivados. Incluye fecha y RSI. |
 | `codex_review.py` | Consulta el saldo disponible, selecciona el modelo y el esfuerzo, e invoca la revisión con Codex. Ejecutarlo directamente muestra la selección. |
 | `email_sender.py` | Configura el buzón personal, crea el mensaje y lo entrega a Gmail por SMTP con TLS. Comparte la cuenta con Japon_2027, admite un adjunto HTML y registra los envíos con clave para evitar duplicados. |
-| `tests/test_weekly_email.py` | Comprueba precios y señales, ambos días de corte, el adjunto HTML, los comprobantes de prueba y los reintentos con SMTP simulado. |
+| `tests/test_weekly_email.py` | Comprueba precios y señales, los tres días de corte, el adjunto HTML, los comprobantes de prueba y los reintentos con SMTP simulado. |
 | `tests/test_codex_review.py` | Prueba el umbral de recursos, los argumentos de Codex y la exclusión de barras intradía del escáner. |
 | `requirements.txt` | Dependencias para descarga, entrenamiento e inferencia. El historial, el informe y el envío usan la biblioteca estándar de Python 3.10 o posterior. |
 | `systemd/stock-dashboard-{server,update}.service` y `stock-dashboard-update.timer` | Mantienen el servidor y programan la generación diaria. |
-| `systemd/stock-weekly-email.service` y `stock-weekly-email.timer` | Ejecutan una vez el informe con Codex y Gmail, y programan esa ejecución los martes y viernes a las 09:00 en Ciudad de México. |
+| `systemd/stock-weekly-email.service` y `stock-weekly-email.timer` | Ejecutan una vez el informe con Codex y Gmail, y programan esa ejecución los lunes, miércoles y viernes a las 09:00 en Ciudad de México. |
 
 ## Carpetas
 
@@ -155,7 +155,7 @@ La computadora debe estar encendida y conectada a internet. El temporizador recu
 
 ## Informe de siete días por correo
 
-Cada **martes y viernes a las 09:00, hora de Ciudad de México**, se inicia el análisis de los últimos siete días. El correo resume los cambios de señal y adjunta un HTML con los precios, los pronósticos, las condiciones por activo y los patrones de cierre de EE. UU. Codex añade su revisión cuando está disponible.
+Cada **lunes, miércoles y viernes a las 09:00, hora de Ciudad de México**, se inicia el análisis de los últimos siete días. El asunto usa la fecha de corte, por ejemplo `Stock Analysis | 2026-12-16`. El correo conserva el resumen de señales y la revisión de Codex cuando está disponible. Incluye un enlace al Stock Analysis Dashboard en la red local y adjunta una copia de `data/dashboard/stock_dashboard.html` para abrirla en el navegador. El informe semanal detallado se conserva en el equipo.
 
 | Desde la raíz del proyecto | Resultado |
 | --- | --- |

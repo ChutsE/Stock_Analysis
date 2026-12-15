@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 import json
 import smtplib
+import socket
 import subprocess
 import sys
 from zoneinfo import ZoneInfo
@@ -20,11 +21,11 @@ LABEL = {"COMPRA": "BUY", "VENTA": "SELL", "ESPERA": "WAIT"}
 
 
 def last_scheduled_date(now):
-    """Return the latest Tuesday or Friday whose 09:00 local cutoff has passed."""
+    """Return the latest Monday, Wednesday or Friday whose 09:00 local cutoff has passed."""
     day = now.date()
     if now.hour < 9:
         day -= timedelta(days=1)
-    while day.weekday() not in (1, 4):
+    while day.weekday() not in (0, 2, 4):
         day -= timedelta(days=1)
     return day
 
@@ -115,15 +116,19 @@ class WeeklyReport:
                 sections.extend(f"{a.symbol}  {label}  |  {a.move}\n{a.details}" for a in assets)
         return "\n\n".join(sections)
 
-    def email_summary(self, overview):
+    def email_summary(self, overview, *, has_dashboard=True):
         lines = self.intro[1:-2]
         for label in ("BUY", "SELL", "UNAVAILABLE"):
             if self.groups[label]:
                 lines.append(label + " · " + ", ".join(a.symbol for a in self.groups[label]))
         if overview:
             lines.extend(["", overview])
-        lines.extend(["", "The HTML attachment includes observed prices, forecasts, "
-                      "signal history and US price patterns. The latest prices may be intraday."])
+        if has_dashboard:
+            lines.extend(["", f"Stock Analysis Dashboard (local network) · http://{socket.gethostname()}.local:8000/",
+                          "Open the attached HTML in a browser for a copy of the dashboard at send time.",
+                          "The latest prices may be intraday."])
+        else:
+            lines.extend(["", "The published dashboard was unavailable to attach."])
         return "\n".join(lines)
 
 
@@ -135,7 +140,7 @@ def prepare_report(end, snapshots):
     for symbol in symbols:
         asset = describe_asset(symbol, snapshots, start, end)
         groups[asset.signal].append(asset)
-    subject = f"Weekly dashboard | {start} to {end}"
+    subject = f"Stock Analysis | {end}"
     summary = " · ".join(f"{len(items)} {label}" for label, items in groups.items())
     missing = [start + timedelta(days=i) for i in range(7) if start + timedelta(days=i) not in snapshots]
     latest = max(snapshots.values(), key=lambda snap: snap["generated"])
@@ -166,7 +171,7 @@ def build_report(end, snapshots):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--end", type=date.fromisoformat, help="last date, YYYY-MM-DD (preview: today, send: most recent scheduled Tuesday or Friday)")
+    parser.add_argument("--end", type=date.fromisoformat, help="last date, YYYY-MM-DD (preview: today, send: most recent scheduled Monday, Wednesday or Friday)")
     parser.add_argument("--codex", action="store_true", help="include the project agent's overview")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--test-send", action="store_true", help="send a test for today with its own receipt")
@@ -176,23 +181,25 @@ def main():
     end = args.end or (last_scheduled_date(now) if args.send else now.date())
     if end > now.date():
         parser.error("end date is in the future")
-    snapshots = weekly_observations(end - timedelta(days=6), end)
+    start = end - timedelta(days=6)
+    snapshots = weekly_observations(start, end)
     report = prepare_report(end, snapshots)
-    subject, body = report.subject, report.text()
+    # Keep the full date range in the review prompt and local weekly archive.
+    title = f"Weekly dashboard | {start} to {end}"
+    body = report.text()
     overview = ""
     if args.codex:
         profile = current_profile()
         print(f"Weekly Codex review: {profile.describe()}", file=sys.stderr)
         try:
-            overview = codex_overview(subject, body, profile)
+            overview = codex_overview(title, body, profile)
         except (OSError, subprocess.SubprocessError, ValueError) as exc:
             print(f"Codex overview unavailable ({type(exc).__name__}). Check codex login status and connectivity.",
                   file=sys.stderr)
             overview = "Codex overview unavailable for this run."
         overview = f"CODEX OVERVIEW\nSelected {profile.describe()}\n" + overview
-    if args.test_send:
-        subject = "[PRUEBA] " + subject
-    html = render_html(subject, overview, report.intro, report.scanner, report.groups)
+    subject = ("[PRUEBA] " if args.test_send else "") + report.subject
+    html = render_html(title, overview, report.intro, report.scanner, report.groups)
     filename = f"weekly-dashboard-{end}.html"
     output = HISTORY.parent / ("test" if args.test_send else "reports") / filename
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -200,8 +207,10 @@ def main():
     print(f"HTML: {output}", file=sys.stderr)
     if args.send or args.test_send:
         key = f"test-{end}" if args.test_send else end.isoformat()
-        print(send_to_self(subject, report.email_summary(overview), delivery_key=key,
-                           receipt_dir=HISTORY.parent / "delivery", html_attachment=(filename, html)))
+        attachment = (DASHBOARD.name, DASHBOARD.read_bytes()) if DASHBOARD.is_file() else None
+        summary = report.email_summary(overview, has_dashboard=attachment is not None)
+        print(send_to_self(subject, summary, delivery_key=key,
+                           receipt_dir=HISTORY.parent / "delivery", html_attachment=attachment))
     else:
         print("\n\n".join(part for part in (subject, overview, body) if part))
 
