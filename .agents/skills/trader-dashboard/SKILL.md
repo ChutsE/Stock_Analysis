@@ -24,7 +24,7 @@ Actualizar el dashboard reutiliza los modelos existentes y descarga datos recien
 
 ## Configuración actual
 
-La actualización diaria incluye `BBAI CX DASH-USD ETH-USD INTC IVVPESO.MX LABB.MX NAFTRACISHRS.MX OXY PAXG-USD QCOM RENDER-USD SOL-USD AMD NVDA TSM XRP-USD`. Mantén esta lista sincronizada con `update_dashboard.py` cuando se agreguen o retiren activos.
+La actualización diaria incluye `BBAI CX DASH-USD ETH-USD INTC IVVPESO.MX LABB.MX NAFTRACISHRS.MX OXY PAXG-USD QCOM RENDER-USD SOL-USD AMD NVDA TSM XRP-USD PANW SHOP DIS IBM RTX`. Mantén esta lista sincronizada con `update_dashboard.py` cuando se agreguen o retiren activos.
 
 ## Historial para el informe de inversiones
 

@@ -25,6 +25,7 @@ if __name__ == "__main__":
         "monitor_stocks.py", "--tickers", "BBAI", "CX", "DASH-USD", "ETH-USD",
         "INTC", "IVVPESO.MX", "LABB.MX", "NAFTRACISHRS.MX", "OXY", "PAXG-USD",
         "QCOM", "RENDER-USD", "SOL-USD", "AMD", "NVDA", "TSM", "XRP-USD",
+        "PANW", "SHOP", "DIS", "IBM", "RTX",
         "--view", "dashboard",
         "--days", "7", "--past-days", "7",
     ]

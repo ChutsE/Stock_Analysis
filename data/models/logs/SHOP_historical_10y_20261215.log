@@ -1,0 +1,33 @@
+2026-12-15 18:05:41,830 - INFO - 
+Processing: SHOP_historical_10y_20261215.csv
+2026-12-15 18:05:41,972 - INFO - Total records: 2512
+2026-12-15 18:05:41,972 - INFO - Date range: 2016-12-16 00:00:00-05:00 to 2026-12-15 00:00:00-05:00
+2026-12-15 18:05:41,988 - INFO - Close price range: $4.02 - $179.22
+2026-12-15 18:05:41,989 - INFO - 
+Train set: 2261 records (2016-12-16 00:00:00-05:00 to 2025-12-15 00:00:00-05:00)
+2026-12-15 18:05:41,989 - INFO - Validation set: 251 records (2025-12-16 00:00:00-05:00 to 2026-12-15 00:00:00-05:00)
+2026-12-15 18:05:41,989 - INFO - 
+Sequence shapes:
+2026-12-15 18:05:41,989 - INFO -   X_train: (2201, 60, 1), y_train: (2201, 1)
+2026-12-15 18:05:42,006 - INFO -   X_val: (191, 60, 1), y_val: (191, 1)
+2026-12-15 18:05:42,006 - INFO - 
+Building LSTM model...
+2026-12-15 18:05:42,039 - INFO - None
+2026-12-15 18:05:42,056 - INFO - 
+Training model (50 epochs)...
+2026-12-15 18:06:57,154 - INFO - 
+Making predictions...
+2026-12-15 18:06:58,064 - INFO - 
+======================================================================
+2026-12-15 18:06:58,071 - INFO - TRAINING RESULTS - SHOP_historical_10y_20261215.csv
+2026-12-15 18:06:58,071 - INFO - ======================================================================
+2026-12-15 18:06:58,071 - INFO - Training RMSE: $3.44
+2026-12-15 18:06:58,071 - INFO - Training MAE: $2.53
+2026-12-15 18:06:58,088 - INFO - Validation RMSE: $5.91
+2026-12-15 18:06:58,106 - INFO - Validation MAE: $4.39
+2026-12-15 18:06:58,205 - INFO - 
+Model saved to: data\models\SHOP_historical_10y_20261215_lstm_model.h5
+2026-12-15 18:06:58,214 - INFO - 
+Generating plots...
+2026-12-15 18:06:58,824 - INFO - 
+Completed SHOP_historical_10y_20261215.csv!

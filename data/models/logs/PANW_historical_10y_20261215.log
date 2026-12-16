@@ -1,0 +1,33 @@
+2026-12-15 18:03:12,442 - INFO - 
+Processing: PANW_historical_10y_20261215.csv
+2026-12-15 18:03:12,608 - INFO - Total records: 2512
+2026-12-15 18:03:12,629 - INFO - Date range: 2016-12-16 00:00:00-05:00 to 2026-12-15 00:00:00-05:00
+2026-12-15 18:03:12,631 - INFO - Close price range: $18.00 - $471.11
+2026-12-15 18:03:12,632 - INFO - 
+Train set: 2261 records (2016-12-16 00:00:00-05:00 to 2025-12-15 00:00:00-05:00)
+2026-12-15 18:03:12,641 - INFO - Validation set: 251 records (2025-12-16 00:00:00-05:00 to 2026-12-15 00:00:00-05:00)
+2026-12-15 18:03:12,642 - INFO - 
+Sequence shapes:
+2026-12-15 18:03:12,642 - INFO -   X_train: (2201, 60, 1), y_train: (2201, 1)
+2026-12-15 18:03:12,654 - INFO -   X_val: (191, 60, 1), y_val: (191, 1)
+2026-12-15 18:03:12,658 - INFO - 
+Building LSTM model...
+2026-12-15 18:03:12,691 - INFO - None
+2026-12-15 18:03:12,691 - INFO - 
+Training model (50 epochs)...
+2026-12-15 18:04:27,907 - INFO - 
+Making predictions...
+2026-12-15 18:04:29,004 - INFO - 
+======================================================================
+2026-12-15 18:04:29,016 - INFO - TRAINING RESULTS - PANW_historical_10y_20261215.csv
+2026-12-15 18:04:29,016 - INFO - ======================================================================
+2026-12-15 18:04:29,023 - INFO - Training RMSE: $4.68
+2026-12-15 18:04:29,023 - INFO - Training MAE: $3.15
+2026-12-15 18:04:29,023 - INFO - Validation RMSE: $16.50
+2026-12-15 18:04:29,023 - INFO - Validation MAE: $12.58
+2026-12-15 18:04:29,123 - INFO - 
+Model saved to: data\models\PANW_historical_10y_20261215_lstm_model.h5
+2026-12-15 18:04:29,123 - INFO - 
+Generating plots...
+2026-12-15 18:04:29,774 - INFO - 
+Completed PANW_historical_10y_20261215.csv!
